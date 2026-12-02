@@ -1,0 +1,160 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LPML.App.Avalonia.Localization"
+        x:Class="LPML.App.Avalonia.MainWindow"
+        Title="LPML"
+        Width="1120" Height="720"
+        MinWidth="920" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.Window}">
+
+    <Grid ColumnDefinitions="220,*">
+
+        <!-- 侧边导航：与 WPF 版同一分区顺序，未移植的入口先不放，避免点进去是空壳 -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource Brush.Sidebar}"
+                BorderBrush="{DynamicResource Brush.Border}"
+                BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="Auto,*,Auto" Margin="14">
+
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,4,0,18">
+                    <Border Width="22" Height="22" CornerRadius="7" Background="{DynamicResource Brush.Accent}">
+                        <TextBlock Text="L" FontSize="12" FontWeight="Bold"
+                                   Foreground="{DynamicResource Brush.AccentForeground}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Text="LPML" Classes="h2" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="4">
+                        <Button x:Name="NavPlay" Classes="nav active" Tag="play" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="▶" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Play.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="caption" Margin="12,10,0,2" Text="{loc:Tr String.Instance.Title}" />
+                        <Button x:Name="NavInstances" Classes="nav" Tag="instances" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🧩" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Instance.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavFolders" Classes="nav" Tag="folders" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="📁" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Nav.Folders}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavMods" Classes="nav" Tag="mods" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🧰" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Mod.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavInstanceSettings" Classes="nav" Tag="instancesettings" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="⚙" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Nav.InstanceSettings}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavContent" Classes="nav" Tag="content" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🌐" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Content.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavMultiplayer" Classes="nav" Tag="multiplayer" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🔗" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Multi.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavDownload" Classes="nav" Tag="download" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="⬇" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Download.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavLoader" Classes="nav" Tag="loader" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🧩" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Download.TabLoader}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavModDownload" Classes="nav" Tag="moddownload" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="🧩" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.ModDownload.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavTasks" Classes="nav" Tag="tasks" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="📋" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Task.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavAccounts" Classes="nav" Tag="accounts" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="👤" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Account.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Classes="caption" Margin="12,10,0,2" Text="{loc:Tr String.Settings.Title}" />
+                        <Button x:Name="NavLog" Classes="nav" Tag="logs" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="📜" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Log.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavHelp" Classes="nav" Tag="help" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="📖" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Help.Nav}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavAbout" Classes="nav" Tag="about" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="ℹ" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.About.Title}" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="NavSettings" Classes="nav" Tag="settings" Click="OnNavClick"
+                                >
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="⚙" Width="18" TextAlignment="Center" />
+                                <TextBlock Text="{loc:Tr String.Settings.Title}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="2" Spacing="2">
+                    <TextBlock x:Name="VersionText" Classes="caption" />
+                    <TextBlock x:Name="ThemeText" Classes="caption" />
+                </StackPanel>
+
+            </Grid>
+        </Border>
+
+        <ContentControl Grid.Column="1" x:Name="PageHost" />
+
+    </Grid>
+</Window>

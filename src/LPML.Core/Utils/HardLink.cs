@@ -12,8 +12,13 @@ public static class HardLink
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern bool CreateHardLinkW(string lpFileName, string lpExistingFileName, IntPtr lpSecurityAttributes);
 
-    /// <summary>是否支持硬链接（Windows NTFS 支持，FAT32/exFAT 不支持）。</summary>
-    public static bool Supported => OperatingSystem.IsWindows();
+    // Unix 没有托管 API 建硬链接；libc 的 link(2) 成功返回 0。
+    [DllImport("libc", SetLastError = true, EntryPoint = "link")]
+    private static extern int LinkUnix(string oldPath, string newPath);
+
+    /// <summary>是否支持硬链接（Windows NTFS / Linux 常见文件系统都支持，FAT32/exFAT 不支持）。</summary>
+    public static bool Supported =>
+        OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD();
 
     /// <summary>
     /// 尝试把 source 硬链接为 target。成功返回 true。
@@ -30,9 +35,12 @@ public static class HardLink
             var dir = Path.GetDirectoryName(target);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-            if (CreateHardLinkW(target, source, IntPtr.Zero)) return true;
+            var linked = OperatingSystem.IsWindows()
+                ? CreateHardLinkW(target, source, IntPtr.Zero)
+                : LinkUnix(source, target) == 0;
+            if (linked) return true;
 
-            // 链接失败（多数是跨卷）就复制，别让流程断在这里
+            // 链接失败（多数是跨卷 / 不同文件系统）就复制，别让流程断在这里
             File.Copy(source, target, true);
             return true;
         }

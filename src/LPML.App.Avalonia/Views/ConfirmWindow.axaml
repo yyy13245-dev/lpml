@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LPML.App.Avalonia.Views.ConfirmWindow"
+        Title="LPML"
+        Width="420" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Brush.Window}">
+
+    <StackPanel Margin="20" Spacing="16">
+        <TextBlock x:Name="TitleText" Classes="h2" TextWrapping="Wrap" />
+        <TextBlock x:Name="MessageText" Classes="muted" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+            <Button Classes="base" Content="取消" Click="Cancel_OnClick" />
+            <Button Classes="primary" Content="确定" Click="Confirm_OnClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>

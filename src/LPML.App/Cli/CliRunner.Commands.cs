@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using LPML.App.Data;
 using LPML.App.Services;
 using LPML.App.Windows;
 using LPML.Core;
@@ -790,13 +791,13 @@ public sealed partial class CliRunner
         if (name.Length == 0) name = "guide";
         if (name is "disclaimer" or "license") { CmdDisclaimer(); return; }
 
-        var path = CliAgreement.FindMarkdownPath(_ctx, name + ".md");
-        if (path is null) { _output(Lang.F("String.Cli.CmdDocMissing", name)); return; }
+        var markdown = CliAgreement.FindMarkdown(_ctx, name + ".md");
+        if (markdown is null) { _output(Lang.F("String.Cli.CmdDocMissing", name)); return; }
         try
         {
-            var lines = CliAgreement.ToPlainText(File.ReadAllText(path)).Split('\n');
+            var lines = CliAgreement.ToPlainText(markdown).Split('\n');
             foreach (var line in lines.Take(60)) _output(line);
-            if (lines.Length > 60) _output(Lang.F("String.Cli.CmdDocMore", lines.Length, path));
+            if (lines.Length > 60) _output(Lang.F("String.Cli.CmdDocMore", lines.Length));
         }
         catch (Exception ex) { Failed(ex.Message); }
     }
@@ -809,8 +810,13 @@ public sealed partial class CliRunner
         foreach (var line in CliAgreement.ToPlainText(markdown).Split('\n')) _output(line);
     }
 
-    private void CmdDisclaimer() =>
-        _output(Lang.F("String.Cli.CmdDisclaimer", CliAgreement.DisclaimerPath(_ctx)));
+    private void CmdDisclaimer()
+    {
+        _output(Lang.T("String.Cli.CmdDisclaimer"));
+        var lines = CliAgreement.ToPlainText(EmbeddedDocuments.Disclaimer).Split('\n');
+        foreach (var line in lines.Take(60)) _output(line);
+        if (lines.Length > 60) _output(Lang.F("String.Cli.CmdDocMore", lines.Length));
+    }
 
     private void CmdAbout()
     {

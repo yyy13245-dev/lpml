@@ -26,10 +26,8 @@
             </StackPanel>
 
             <StackPanel Grid.Column="2" x:Name="ToolPanel" Orientation="Horizontal" VerticalAlignment="Bottom">
-                <Button Style="{StaticResource Button.Base}" Padding="14,7" Margin="0,0,10,0"
-                        Content="{DynamicResource String.Help.OpenExternal}" Click="OpenExternal_OnClick"/>
                 <Button Style="{StaticResource Button.Base}" Padding="14,7"
-                        Content="{DynamicResource String.Help.OpenFolder}" Click="OpenFolder_OnClick"/>
+                        Content="{DynamicResource String.Help.OpenExternal}" Click="OpenExternal_OnClick"/>
             </StackPanel>
         </Grid>
 

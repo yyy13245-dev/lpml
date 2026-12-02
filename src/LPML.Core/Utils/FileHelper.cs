@@ -115,8 +115,10 @@ public static class FileHelper
 
     public static void ExtractDirectory(ZipArchiveEntry entry, string targetRoot)
     {
+        var root = Path.GetFullPath(targetRoot).TrimEnd(Path.DirectorySeparatorChar);
         var full = Path.GetFullPath(Path.Combine(targetRoot, entry.FullName));
-        if (!full.StartsWith(Path.GetFullPath(targetRoot), StringComparison.OrdinalIgnoreCase)) return;
+        // 比较时必须带上目录分隔符：只比 "...\mods" 会让 "...\mods-evil\x" 通过
+        if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return;
         EnsureDirectory(Path.GetDirectoryName(full));
         entry.ExtractToFile(full, true);
     }

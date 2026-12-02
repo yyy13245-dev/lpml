@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LPML.Core.Download;
 using LPML.Core.Multiplayer;
 using LPML.Core.Utils;
 using Xunit;
@@ -28,14 +29,16 @@ public sealed class TerracottaCoreTests
     [InlineData("inet 192.168.5.20", "192.168.5.20")]
     [InlineData("VIRTUAL_IP=10.233.233.5", "10.233.233.5")]
     [InlineData("virtual ip: 172.20.1.9", "172.20.1.9")]
-    [InlineData(" 169.254.10.20  link", "169.254.10.20")]
-    [InlineData("127.0.0.1 localhost", "127.0.0.1")]
+    [InlineData("tun0: inet 169.254.10.20  netmask 255.255.0.0", "169.254.10.20")]
+    [InlineData("lo: inet 127.0.0.1  netmask 255.0.0.0", "127.0.0.1")]
     public void TryParseVirtualIp_KnownFormats_ReturnsExpected(string line, string expected)
         => Assert.True(TerracottaCore.TryParseVirtualIp(line, out var ip) && ip == expected);
 
     [Theory]
     [InlineData("inet 8.8.8.8")]
     [InlineData("public address 1.1.1.1")]
+    // 没有 inet 前缀的裸 IP 行不算虚拟网卡地址（否则任意带 IP 的日志都会被误认）
+    [InlineData("127.0.0.1 localhost")]
     [InlineData("no ip here")]
     [InlineData("")]
     public void TryParseVirtualIp_NonPrivateOrGarbage_ReturnsFalse(string line)
@@ -83,7 +86,7 @@ public sealed class TerracottaCoreTests
     public void Start_NeedsInstalledBinary()
     {
         var paths = new AppPaths();
-        paths.Apply(System.AppDomain.CurrentDomain.BaseDirectory, null, null);
+        paths.Apply(System.AppDomain.CurrentDomain.BaseDirectory, string.Empty, string.Empty);
         using var core = new TerracottaCore(paths, new HttpService(), new TerracottaSettings());
         Assert.False(core.IsInstalled);
         Assert.Throws<InvalidOperationException>(() => core.Start("ABCD1234"));

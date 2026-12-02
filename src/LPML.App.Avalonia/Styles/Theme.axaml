@@ -1,0 +1,55 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        与 WPF 版 Themes/Theme.xaml 同一套色值，键名也保持一致：
+        Brush.Window / Brush.Card / Brush.CardHover / Brush.CardPressed / Brush.Accent ...
+        这样两边改配色可以对着改，不会各说一套。
+    -->
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="Brush.Window" Color="#14141A" />
+                    <SolidColorBrush x:Key="Brush.Sidebar" Color="#1B1B24" />
+                    <SolidColorBrush x:Key="Brush.Card" Color="#2A2A36" />
+                    <SolidColorBrush x:Key="Brush.CardHover" Color="#333342" />
+                    <SolidColorBrush x:Key="Brush.CardPressed" Color="#3D3D4E" />
+                    <SolidColorBrush x:Key="Brush.CardSelected" Color="#3A3560" />
+                    <SolidColorBrush x:Key="Brush.Border" Color="#2AFFFFFF" />
+                    <SolidColorBrush x:Key="Brush.BorderStrong" Color="#3DFFFFFF" />
+                    <SolidColorBrush x:Key="Brush.Foreground" Color="#F2F2F8" />
+                    <SolidColorBrush x:Key="Brush.ForegroundSecondary" Color="#A9A9BC" />
+                    <SolidColorBrush x:Key="Brush.ForegroundMuted" Color="#7C7C90" />
+                    <SolidColorBrush x:Key="Brush.Accent" Color="#7C6BFF" />
+                    <SolidColorBrush x:Key="Brush.AccentSoft" Color="#337C6BFF" />
+                    <SolidColorBrush x:Key="Brush.AccentForeground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="Brush.Success" Color="#4ADE80" />
+                    <SolidColorBrush x:Key="Brush.Danger" Color="#F87171" />
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="Brush.Window" Color="#F5F5F8" />
+                    <SolidColorBrush x:Key="Brush.Sidebar" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="Brush.Card" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="Brush.CardHover" Color="#EFEFF5" />
+                    <SolidColorBrush x:Key="Brush.CardPressed" Color="#E3E3EC" />
+                    <SolidColorBrush x:Key="Brush.CardSelected" Color="#EDEAFF" />
+                    <SolidColorBrush x:Key="Brush.Border" Color="#1A000000" />
+                    <SolidColorBrush x:Key="Brush.BorderStrong" Color="#33000000" />
+                    <SolidColorBrush x:Key="Brush.Foreground" Color="#1B1B24" />
+                    <SolidColorBrush x:Key="Brush.ForegroundSecondary" Color="#55556A" />
+                    <SolidColorBrush x:Key="Brush.ForegroundMuted" Color="#8A8A9C" />
+                    <SolidColorBrush x:Key="Brush.Accent" Color="#5B4BE0" />
+                    <SolidColorBrush x:Key="Brush.AccentSoft" Color="#265B4BE0" />
+                    <SolidColorBrush x:Key="Brush.AccentForeground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="Brush.Success" Color="#16A34A" />
+                    <SolidColorBrush x:Key="Brush.Danger" Color="#DC2626" />
+                </ResourceDictionary>
+
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+</Styles>

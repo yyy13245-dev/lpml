@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""
+LPML 多平台发布打包脚本。
+
+用法：
+    python tools/release_pack.py build      # 并行发布全部变体
+    python tools/release_pack.py package    # 打包 + 哈希 + README（需 build 完成）
+    python tools/release_pack.py all        # 一步到位
+
+矩阵：
+    WPF      : win-x64 / win-x86 / win-arm64
+    Avalonia : win-x64 / win-x86 / win-arm64 / linux-x64 / linux-arm64
+    每个平台 4 种变体：含运行时/不含运行时 × 单文件/非单文件 = 32 个
+
+命名（参数之间用 '-'）：
+    LPML-0.1.01-{UI}-{OS}-{ARCH}-Haveruntime[-Singlefile].zip
+    LPML-0.1.01-{UI}-{OS}-{ARCH}-Noruntime[-Singlefile].zip
+    Linux 平台后缀为 .tar.gz
+
+输出目录：D:/aiwork/LPML1/Publish
+"""
+import hashlib
+import io
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent          # .../main
+OUT = ROOT.parent / "Publish"                          # .../LPML1/Publish
+WORK = OUT / "_work"
+README = ROOT / "README.md"
+VERSION = "0.1.01"
+
+# 全程把缓存指到 D 盘，避免写 C:\Users\...\.nuget
+ENV = os.environ.copy()
+ENV.update({
+    "NUGET_PACKAGES": r"D:\nuget\packages",
+    "NUGET_HTTP_CACHE_PATH": r"D:\nuget\http-cache",
+    "NUGET_PLUGINS_CACHE_PATH": r"D:\nuget\plugins-cache",
+    "NUGET_SCRATCH": r"D:\nuget\scratch",
+    "TMP": r"D:\nuget\scratch",
+    "TEMP": r"D:\nuget\scratch",
+    "DOTNET_NOLOGO": "1",
+})
+
+PLATFORMS = {
+    "WPF":      ("src/LPML.App/LPML.App.csproj",            ["win-x64", "win-x86", "win-arm64"]),
+    "Avalonia": ("src/LPML.App.Avalonia/LPML.App.Avalonia.csproj",
+                                                             ["win-x64", "win-x86", "win-arm64",
+                                                              "linux-x64", "linux-arm64"]),
+}
+# (含运行时, 单文件) -> 名称后缀
+VARIANTS = [
+    (True,  False, "Haveruntime"),
+    (False, False, "Noruntime"),
+    (True,  True,  "Haveruntime-Singlefile"),
+    (False, True,  "Noruntime-Singlefile"),
+]
+
+
+def variants():
+    for ui, (project, rids) in PLATFORMS.items():
+        for rid in rids:
+            os_name, arch = rid.split("-", 1)
+            for sc, single, suffix in VARIANTS:
+                name = f"LPML-{VERSION}-{ui}-{os_name}-{arch}-{suffix}"
+                yield {
+                    "ui": ui, "project": project, "rid": rid,
+                    "sc": sc, "single": single, "suffix": suffix,
+                    "name": name,
+                    "ext": "tar.gz" if os_name == "linux" else "zip",
+                }
+
+
+def hashes(path):
+    h = {"SHA1": hashlib.sha1(), "SHA256": hashlib.sha256(), "MD5": hashlib.md5()}
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            for digest in h.values():
+                digest.update(chunk)
+    return {k: v.hexdigest() for k, v in h.items()}
+
+
+def run_publish(v):
+    """发布单个变体到 _work/<name>/，返回 (name, ok, message)。
+
+    注意：LPML.Core 是 ProjectReference，所有变体共用它的 obj/bin。
+    并行编译会互相锁 project.assets.json / BAML / pdb，因此发布必须串行。
+    """
+    target = WORK / v["name"]
+    # 已成功发布的变体跳过（断点续跑）：任一主程序文件存在即视为完成
+    markers = ("LPML.exe", "LPML.dll", "LPML.Avalonia", "LPML.Avalonia.exe", "LPML.Avalonia.dll")
+    if target.exists() and any((target / m).exists() for m in markers):
+        return v["name"], True, "SKIP(已存在)"
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(parents=True, exist_ok=True)
+
+    cmd = [
+        "dotnet", "publish", v["project"],
+        "-c", "Release", "-r", v["rid"],
+        "--self-contained", "true" if v["sc"] else "false",
+        "-o", str(target), "--nologo",
+    ]
+    if v["single"]:
+        cmd += ["-p:PublishSingleFile=true"]
+    try:
+        proc = subprocess.run(cmd, cwd=str(ROOT), env=ENV,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, encoding="utf-8", errors="replace", timeout=900)
+        if proc.returncode != 0:
+            return v["name"], False, proc.stdout[-1200:]
+        return v["name"], True, ""
+    except Exception as ex:
+        return v["name"], False, str(ex)
+
+
+def build():
+    OUT.mkdir(parents=True, exist_ok=True)
+    WORK.mkdir(parents=True, exist_ok=True)
+    all_variants = list(variants())
+    print(f"开始并行发布 {len(all_variants)} 个变体…", flush=True)
+    failed = []
+    # 串行：共享的 LPML.Core 无法安全并行编译
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        futures = {pool.submit(run_publish, v): v for v in all_variants}
+        for i, future in enumerate(as_completed(futures), 1):
+            name, ok, msg = future.result()
+            print(f"[{i:02d}/{len(all_variants)}] {name}: {'OK' if ok else 'FAIL'}", flush=True)
+            if not ok:
+                failed.append((name, msg))
+    if failed:
+        print("\n失败详情：", flush=True)
+        for name, msg in failed:
+            print(f"--- {name} ---\n{msg}", flush=True)
+        sys.exit(1)
+    print("全部发布成功。", flush=True)
+
+
+def add_readme(folder):
+    """把 README.md（MD 版本）复制进发布目录。"""
+    shutil.copy2(README, folder / "README.md")
+
+
+def make_archive(v):
+    """打包单个变体，返回 (archive_path, arch_hash)。"""
+    folder = WORK / v["name"]
+    if not folder.exists():
+        return None, None
+    add_readme(folder)
+    archive = OUT / f"{v['name']}.{v['ext']}"
+    if archive.exists():
+        archive.unlink()
+    if v["ext"] == "zip":
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+            for item in sorted(folder.rglob("*")):
+                if item.is_file():
+                    zf.write(item, item.relative_to(folder))
+    else:
+        with tarfile.open(archive, "w:gz", compresslevel=6) as tf:
+            for item in sorted(folder.rglob("*")):
+                if item.is_file():
+                    tf.add(item, arcname=str(item.relative_to(folder)).replace("\\", "/"))
+    return archive, hashes(archive)
+
+
+def package():
+    OUT.mkdir(parents=True, exist_ok=True)
+    manifest = []
+
+    for v in variants():
+        archive, digest = make_archive(v)
+        if archive is None:
+            print(f"跳过（未发布）: {v['name']}", flush=True)
+            continue
+        entry = {"file": archive.name, "hashes": digest}
+        manifest.append(entry)
+        print(f"打包 {archive.name}", flush=True)
+
+    # 总哈希表：每个包三行 + 空行
+    lines = [f"LPML {VERSION} 发布包哈希校验清单", "=" * 60, ""]
+    for entry in manifest:
+        lines.append(f"[{entry['file']}]")
+        for algo in ("SHA1", "SHA256", "MD5"):
+            lines.append(f"{algo}: {entry['hashes'][algo]}")
+        lines.append("")
+    hashes_txt = OUT / f"LPML-{VERSION}-Hashes.txt"
+    hashes_txt.write_text("\n".join(lines), encoding="utf-8")
+
+    # README 单独打 ZIP，并计算 MD 版本与 ZIP 版的 MD5
+    readme_zip = OUT / f"LPML-{VERSION}-README.zip"
+    with zipfile.ZipFile(readme_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+        zf.write(README, "README.md")
+    readme_md5 = hashes(README)["MD5"]
+    readme_zip_md5 = hashes(readme_zip)["MD5"]
+
+    with open(hashes_txt, "a", encoding="utf-8") as f:
+        f.write("\n[README.md]\n")
+        f.write(f"MD5: {readme_md5}\n")
+        f.write(f"SHA1: {hashes(README)['SHA1']}\n")
+        f.write(f"SHA256: {hashes(README)['SHA256']}\n")
+        f.write(f"\n[{readme_zip.name}]\n")
+        f.write(f"MD5: {readme_zip_md5}\n")
+        f.write(f"SHA1: {hashes(readme_zip)['SHA1']}\n")
+        f.write(f"SHA256: {hashes(readme_zip)['SHA256']}\n")
+
+    # 清理中间产物（发布目录与探针目录）
+    shutil.rmtree(WORK, ignore_errors=True)
+    shutil.rmtree(OUT / "_probe", ignore_errors=True)
+
+    print(f"\n完成：{len(manifest)} 个发布包 + README 包，输出至 {OUT}", flush=True)
+    print(f"哈希清单：{hashes_txt.name}", flush=True)
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if mode in ("build", "all"):
+        build()
+    if mode in ("package", "all"):
+        package()
+
+
+if __name__ == "__main__":
+    main()

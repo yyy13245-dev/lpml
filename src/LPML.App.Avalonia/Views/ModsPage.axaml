@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.ModsPage">
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="24" RowSpacing="12">
+
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Classes="h1" Text="{loc:Tr String.Mod.Title}" />
+            <TextBlock Classes="muted" Text="{loc:Tr String.Mod.Subtitle}" />
+        </StackPanel>
+
+        <!-- 实例选择 / 目录 / 操作，与 WPF 版同一排 -->
+        <Border Grid.Row="1" Classes="card" Padding="16">
+            <Grid ColumnDefinitions="220,*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="6">
+                    <TextBlock Classes="caption" Text="{loc:Tr String.Mod.Instance}" />
+                    <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch"
+                              SelectionChanged="InstanceCombo_OnSelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <TextBlock Grid.Column="1" x:Name="ModsDirText" Classes="caption" VerticalAlignment="Bottom"
+                           TextWrapping="NoWrap" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="8">
+                    <Button Classes="base" Content="{loc:Tr String.Mod.Refresh}" Click="Reload_OnClick" />
+                    <Button Classes="base" Content="{loc:Tr String.Mod.OpenDir}" Click="OpenDir_OnClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 模组列表：每行一个卡片，开关接 ModManager.SetEnabled -->
+        <Border Grid.Row="2" Classes="card" Padding="0" ClipToBounds="True">
+            <Grid RowDefinitions="*,Auto">
+                <ListBox x:Name="ModList" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="card" Padding="12,10" Margin="6,4">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=OneWay}" IsCheckedChanged="ModToggle_OnChanged"
+                                              Tag="{Binding Entry}"
+                                              VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" Spacing="2">
+                                        <TextBlock Classes="h2" Text="{Binding DisplayName, Mode=OneWay}" />
+                                        <TextBlock Classes="muted" Text="{Binding Description, Mode=OneWay}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="caption" Text="{Binding SummaryText, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Classes="base" VerticalAlignment="Center"
+                                            Content="{loc:Tr String.Mod.Delete}" Tag="{Binding Entry}"
+                                            Click="DeleteMod_OnClick" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="1" x:Name="SummaryText" Classes="caption" Margin="14,10" />
+            </Grid>
+        </Border>
+
+    </Grid>
+</UserControl>

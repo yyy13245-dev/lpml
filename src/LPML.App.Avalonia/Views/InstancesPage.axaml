@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.InstancesPage">
+
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="16">
+
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="{loc:Tr String.Instance.Title}" />
+                <TextBlock Classes="muted" Text="{loc:Tr String.Instance.Subtitle}" />
+                <TextBlock x:Name="CountText" Classes="caption" />
+            </StackPanel>
+
+            <TextBlock x:Name="EmptyHint" Classes="muted" TextWrapping="Wrap"
+                       Text="{loc:Tr String.Avalonia.NoInstanceHint}" IsVisible="False" />
+
+            <!-- 卡片由代码生成：数量跟着 Core 的实例表走 -->
+            <WrapPanel x:Name="CardHost" Orientation="Horizontal" />
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

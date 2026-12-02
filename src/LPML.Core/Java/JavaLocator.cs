@@ -35,28 +35,51 @@ public static class JavaLocator
                 try { TryAdd(Path.Combine(dir, name), JavaSource.Environment); } catch { }
         }
 
-        // 常见安装目录
-        var roots = new List<string>();
-        foreach (var env in new[] { "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LOCALAPPDATA" })
+        // 常见安装目录。布局按平台分叉：
+        //   Windows 是「安装根 / 发行商 / JDK」，Linux 与 macOS 是「安装根 / JDK」。
+        if (OperatingSystem.IsWindows())
         {
-            var value = Environment.GetEnvironmentVariable(env);
-            if (!string.IsNullOrEmpty(value)) roots.Add(value);
-        }
-        var vendors = new[]
-        {
-            "Java", "Eclipse Adoptium", "AdoptOpenJDK", "BellSoft", "Zulu", "azul", "Microsoft",
-            "GraalVM", "Amazon Corretto", "Oracle", "Semeru", "OpenLogic", "JetBrains", "Tencent", "Dragonwell"
-        };
-        foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            foreach (var vendor in vendors)
+            var roots = new List<string>();
+            foreach (var env in new[] { "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LOCALAPPDATA" })
             {
-                var vendorDir = Path.Combine(root, vendor);
-                if (!Directory.Exists(vendorDir)) continue;
-                foreach (var jdkDir in SafeEnumerateDirectories(vendorDir))
+                var value = Environment.GetEnvironmentVariable(env);
+                if (!string.IsNullOrEmpty(value)) roots.Add(value);
+            }
+            var vendors = new[]
+            {
+                "Java", "Eclipse Adoptium", "AdoptOpenJDK", "BellSoft", "Zulu", "azul", "Microsoft",
+                "GraalVM", "Amazon Corretto", "Oracle", "Semeru", "OpenLogic", "JetBrains", "Tencent", "Dragonwell"
+            };
+            foreach (var root in roots.Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                foreach (var vendor in vendors)
+                {
+                    var vendorDir = Path.Combine(root, vendor);
+                    if (!Directory.Exists(vendorDir)) continue;
+                    foreach (var jdkDir in SafeEnumerateDirectories(vendorDir))
+                    {
+                        foreach (var name in ExeNames)
+                            TryAdd(Path.Combine(jdkDir, "bin", name), JavaSource.Scan);
+                    }
+                }
+            }
+        }
+        else
+        {
+            foreach (var root in UnixJavaRoots())
+            {
+                // Homebrew 这类前缀本身就是 JDK 根：/opt/homebrew/opt/openjdk@21/bin/java
+                foreach (var name in ExeNames)
+                    TryAdd(Path.Combine(root, "bin", name), JavaSource.Scan);
+
+                foreach (var jdkDir in SafeEnumerateDirectories(root))
                 {
                     foreach (var name in ExeNames)
+                    {
                         TryAdd(Path.Combine(jdkDir, "bin", name), JavaSource.Scan);
+                        // macOS 的 JDK 是 .jdk 包：Xxx.jdk/Contents/Home/bin/java
+                        TryAdd(Path.Combine(jdkDir, "Contents", "Home", "bin", name), JavaSource.Scan);
+                    }
                 }
             }
         }
@@ -96,6 +119,39 @@ public static class JavaLocator
         try { return Directory.EnumerateDirectories(dir); }
         catch (IOException) { return Array.Empty<string>(); }
         catch (UnauthorizedAccessException) { return Array.Empty<string>(); }
+    }
+
+    /// <summary>Linux / macOS 上常见的 JDK 安装根目录；不存在的目录在扫描前就被过滤掉。</summary>
+    private static IEnumerable<string> UnixJavaRoots()
+    {
+        var roots = new List<string>();
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        if (OperatingSystem.IsMacOS())
+        {
+            roots.Add("/Library/Java/JavaVirtualMachines");
+            if (!string.IsNullOrEmpty(home))
+                roots.Add(Path.Combine(home, "Library", "Java", "JavaVirtualMachines"));
+            // Homebrew 的 openjdk@21 等公式目录本身就是 JDK 前缀
+            roots.Add("/opt/homebrew/opt");
+            roots.Add("/usr/local/opt");
+        }
+        else
+        {
+            roots.Add("/usr/lib/jvm");
+            roots.Add("/usr/java");
+            roots.Add("/usr/local/lib/jvm");
+            roots.Add("/opt/java");
+            roots.Add("/opt/jdk");
+            if (!string.IsNullOrEmpty(home))
+            {
+                roots.Add(Path.Combine(home, ".sdkman", "candidates", "java"));
+                roots.Add(Path.Combine(home, ".jdks"));
+                roots.Add(Path.Combine(home, ".gradle", "jdks"));
+            }
+        }
+
+        return roots.Where(Directory.Exists);
     }
 
     /// <summary>当前平台首选的 java 可执行文件名（Windows 优先 javaw.exe，无控制台窗口）。</summary>

@@ -1,7 +1,7 @@
-using System.IO;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Input;
+using LPML.App.Data;
 using LPML.App.Utils;
 using LPML.Core;
 using LPML.Core.Config;
@@ -95,27 +95,8 @@ public partial class AgreementWindow : Window
     private static string? ReadAgreement(LauncherContext context)
     {
         var language = context.Settings.Language == LauncherLanguage.English ? "en-US" : "zh-CN";
-        var other = language == "en-US" ? "zh-CN" : "en-US";
-
-        var roots = new List<string>();
-        try { roots.Add(context.Paths.DocsDirectory); } catch (Exception) { }
-        roots.Add(Path.Combine(AppContext.BaseDirectory, "docs"));
-        try { roots.Add(Path.Combine(context.Paths.AppDirectory, "docs")); } catch (Exception) { }
-
-        // 当前语言优先，缺失时回退另一种语言
-        foreach (var folder in new[] { language, other })
-        {
-            foreach (var root in roots)
-            {
-                try
-                {
-                    var full = Path.Combine(root, folder, "agreement.md");
-                    if (File.Exists(full)) return File.ReadAllText(full);
-                }
-                catch (Exception) { /* 换下一个候选 */ }
-            }
-        }
-        return null;
+        // 协议正文已经编译进 C#，不再从程序目录找 agreement.md
+        return EmbeddedDocuments.GetWithFallback(language, "agreement.md");
     }
 
     private static string FallbackMarkdown()

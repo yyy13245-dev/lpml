@@ -59,7 +59,6 @@ public partial class LogPage : UserControl, IRefreshablePage
 
     private void OpenDir_OnClick(object sender, RoutedEventArgs e)
     {
-        Core.Utils.FileHelper.EnsureDirectory(Context.Paths.LogDirectory);
-        Process.Start(new ProcessStartInfo("explorer.exe", Context.Paths.LogDirectory) { UseShellExecute = true });
+        Core.Utils.ShellHelper.OpenDirectory(Context.Paths.LogDirectory);
     }
 }

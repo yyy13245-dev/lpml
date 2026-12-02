@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.SettingsPage">
+
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="16">
+
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="{loc:Tr String.Settings.Title}" />
+                <TextBlock Classes="muted" Text="{loc:Tr String.Settings.Subtitle}" />
+            </StackPanel>
+
+            <!-- 外观：这里是 Avalonia 版真正可用的一项，用来验证浅色 / 深色两套色板 -->
+            <Border Classes="card" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Classes="h2" Text="{loc:Tr String.Avalonia.Appearance}" />
+                    <StackPanel Spacing="8">
+                        <RadioButton x:Name="ThemeSystem" GroupName="theme"
+                                     Content="{loc:Tr String.Avalonia.Theme.System}" Click="OnThemeChanged" />
+                        <RadioButton x:Name="ThemeLight" GroupName="theme"
+                                     Content="{loc:Tr String.Avalonia.Theme.Light}" Click="OnThemeChanged" />
+                        <RadioButton x:Name="ThemeDark" GroupName="theme"
+                                     Content="{loc:Tr String.Avalonia.Theme.Dark}" Click="OnThemeChanged" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="20">
+                <StackPanel Spacing="12">
+                    <TextBlock Classes="h2" Text="{loc:Tr String.Nav.DownloadSettings}" />
+                    <TextBlock Classes="caption" Text="{loc:Tr String.Avalonia.Mirror}" />
+                    <ComboBox x:Name="MirrorCombo" HorizontalAlignment="Stretch">
+                        <ComboBoxItem Content="{loc:Tr String.Mirror.Official}" />
+                        <ComboBoxItem Content="{loc:Tr String.Mirror.Bmclapi}" />
+                        <ComboBoxItem Content="{loc:Tr String.Mirror.FastMCMirror}" />
+                    </ComboBox>
+                    <TextBlock Classes="caption" Text="{loc:Tr String.Avalonia.Concurrent}" />
+                    <TextBox x:Name="ConcurrentBox" />
+                    <CheckBox x:Name="AutoFastestCheck" Content="{loc:Tr String.Avalonia.AutoFastest}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Classes="primary" Content="{loc:Tr String.Main.Save}" Click="SaveSettings_OnClick" />
+                        <TextBlock x:Name="SettingsHint" Classes="caption" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="20">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Text="{loc:Tr String.Avalonia.About}" />
+                    <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                        <TextBlock Classes="caption" Text="Version" />
+                        <TextBlock Grid.Column="1" x:Name="VersionText" Classes="muted" />
+
+                        <TextBlock Grid.Row="1" Classes="caption" Text="UI" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Classes="muted" Text="Avalonia 12" />
+
+                        <TextBlock Grid.Row="2" Classes="caption" Text="Root" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="RootText" Classes="muted" TextWrapping="Wrap" />
+
+                        <TextBlock Grid.Row="3" Classes="caption" Text="Memory" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="MemoryText" Classes="muted" />
+                    </Grid>
+                    <TextBlock Classes="caption" TextWrapping="Wrap"
+                               Text="{loc:Tr String.Avalonia.ParityNote}" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

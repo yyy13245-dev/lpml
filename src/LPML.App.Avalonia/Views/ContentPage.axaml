@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.ContentPage">
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="24" RowSpacing="12">
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Classes="h1" Text="{loc:Tr String.Content.Title}" />
+            <TextBlock Classes="muted" Text="{loc:Tr String.Content.Subtitle}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <ComboBox x:Name="TypeCombo" Width="130" SelectedIndex="0">
+                <ComboBoxItem Content="{loc:Tr String.Content.Type.Modpack}" />
+                <ComboBoxItem Content="{loc:Tr String.Content.Type.ResourcePack}" />
+                <ComboBoxItem Content="{loc:Tr String.Content.Type.Shader}" />
+            </ComboBox>
+            <TextBox Grid.Column="1" x:Name="SearchBox" PlaceholderText="{loc:Tr String.ModDownload.Search}" />
+            <Button Grid.Column="2" Classes="primary" Content="{loc:Tr String.ModDownload.Search}" Click="Search_OnClick" />
+        </Grid>
+
+        <Border Grid.Row="2" Classes="card" Padding="0" ClipToBounds="True">
+            <Grid RowDefinitions="*,Auto">
+                <ListBox x:Name="ResultList" Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="card" Padding="12" Margin="6,4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Classes="h2" Text="{Binding Title, Mode=OneWay}" />
+                                        <TextBlock Classes="muted" Text="{Binding Description, Mode=OneWay}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="caption" Text="{Binding SummaryText, Mode=OneWay}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="base" VerticalAlignment="Center"
+                                            Content="{loc:Tr String.Help.OpenExternal}"
+                                            Tag="{Binding WebUrl, Mode=OneWay}" Click="OpenWeb_OnClick" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Grid.Row="1" x:Name="StatusText" Classes="caption" Margin="14,10"
+                           Text="{loc:Tr String.ModDownload.Searching}" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

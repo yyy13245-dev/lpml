@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.DownloadPage">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24" RowSpacing="12">
+
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Classes="h1" Text="{loc:Tr String.Download.Title}" />
+            <TextBlock Classes="muted" Text="{loc:Tr String.Download.Subtitle}" />
+        </StackPanel>
+
+        <!-- 筛选：正式版 / 快照 / 全部；搜索按版本 ID 过滤 -->
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
+            <ComboBox x:Name="TypeCombo" Width="140" SelectedIndex="0">
+                <ComboBoxItem Content="{loc:Tr String.Download.Release}" />
+                <ComboBoxItem Content="{loc:Tr String.Download.Snapshot}" />
+                <ComboBoxItem Content="{loc:Tr String.Download.All}" />
+            </ComboBox>
+            <TextBlock Grid.Column="1" x:Name="StatusText" Classes="muted"
+                       VerticalAlignment="Center" Text="{loc:Tr String.Download.LoadingVersions}" />
+            <TextBox Grid.Column="2" x:Name="SearchBox" HorizontalAlignment="Right" Width="240"
+                     PlaceholderText="{loc:Tr String.Avalonia.Download.Search}" />
+        </Grid>
+
+        <!-- 版本列表：行是圆角卡片，空闲 / 悬停 / 按下 / 选中 四种颜色 -->
+        <Border Grid.Row="2" Classes="card" Padding="0" ClipToBounds="True">
+            <ListBox x:Name="VersionList" Background="Transparent" BorderThickness="0"
+                     SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Classes="card" Padding="12,10" Margin="6,4">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <Border Classes="accent-bar" Width="4" VerticalAlignment="Stretch" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Classes="h2" Text="{Binding Id, Mode=OneWay}" />
+                                    <TextBlock Classes="caption" Text="{Binding TypeText, Mode=OneWay}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center"
+                                           Text="{Binding ReleaseText, Mode=OneWay}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <!-- 选中详情 + 快速安装原版 -->
+        <Border Grid.Row="3" Classes="card" Padding="16">
+            <StackPanel Spacing="8">
+                <TextBlock Classes="h2" x:Name="DetailTitle" Text="{loc:Tr String.Avalonia.Download.SelectHint}" />
+                <TextBlock Classes="muted" x:Name="DetailMeta" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Classes="primary" x:Name="InstallButton" IsEnabled="False"
+                            Content="{loc:Tr String.Avalonia.QuickInstall}" Click="Install_OnClick" />
+                    <TextBlock Classes="caption" x:Name="InstallHint" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+    </Grid>
+</UserControl>

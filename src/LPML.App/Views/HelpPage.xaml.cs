@@ -1,3 +1,4 @@
+using LPML.App.Data;
 using LPML.App.Services;
 using LPML.App.Utils;
 using LPML.Core;
@@ -67,7 +68,7 @@ public partial class HelpPage : UserControl
     private void RefreshList()
     {
         var language = CurrentLanguage;
-        // 扫描 docs 目录：内置文档在前，目录里额外放的 Markdown 自动补上
+        // 文档正文已经编译进 C#，这里只按语言列出内嵌条目
         var documents = HelpDocuments.Resolve(Context.Paths.DocsDirectory, language);
         CategoryList.ItemsSource = HelpDocuments.Categories
             .Select(c => new CategoryItem(c,
@@ -136,44 +137,11 @@ public partial class HelpPage : UserControl
     private static LauncherLanguage CurrentLanguage
         => App.Context?.Settings?.Language ?? LauncherLanguage.ZhHans;
 
+    /// <summary>从内嵌的 C# 数据源取正文；当前语言缺失时回退另一种语言。</summary>
     private static string? ReadDocument(HelpDocument document, LauncherLanguage language)
-    {
-        var relative = Path.Combine("docs", HelpDocuments.FolderName(language), document.FileName(language));
-
-        // 当前语言没有就回退另一种语言，避免直接空白
-        foreach (var name in new[] { relative, Fallback(document, language) })
-        {
-            if (string.IsNullOrEmpty(name)) continue;
-            foreach (var root in Roots())
-            {
-                try
-                {
-                    var full = Path.Combine(root, name);
-                    if (File.Exists(full)) return File.ReadAllText(full);
-                }
-                catch (Exception) { /* 换下一个候选 */ }
-            }
-        }
-        return null;
-    }
-
-    private static string Fallback(HelpDocument document, LauncherLanguage language)
-    {
-        var other = language == LauncherLanguage.English ? LauncherLanguage.ZhHans : LauncherLanguage.English;
-        return Path.Combine("docs", HelpDocuments.FolderName(other), document.FileName(other));
-    }
-
-    private static string[] Roots()
-    {
-        var list = new List<string> { AppContext.BaseDirectory };
-        try
-        {
-            var root = App.Context?.Paths?.AppDirectory;
-            if (!string.IsNullOrWhiteSpace(root)) list.Add(root);
-        }
-        catch (Exception) { /* 上下文还没好就只用 BaseDirectory */ }
-        return list.ToArray();
-    }
+        => EmbeddedDocuments.GetWithFallback(
+            HelpDocuments.FolderName(language),
+            document.FileName(language));
 
     private static FlowDocument BuildMessage(string message)
     {
@@ -192,41 +160,32 @@ public partial class HelpPage : UserControl
         HeadSubtitle.Text = Lang.T("String.Help.Subtitle");
     }
 
+    /// <summary>
+    /// 用外部程序查看：正文是内嵌字符串，没有真实文件可开，
+    /// 所以临时导出一份 .md 到系统临时目录再交给默认程序。
+    /// 程序目录里不再产生任何文档文件。
+    /// </summary>
     private void OpenExternal_OnClick(object sender, RoutedEventArgs e)
     {
-        var path = FindDocumentPath();
-        if (path is null)
+        if (_current is null) return;
+        var text = ReadDocument(_current, CurrentLanguage);
+        if (text is null)
         {
             Notice.Info(Lang.T("String.Help.NotFound"));
             return;
         }
-        TryOpen(path);
-    }
 
-    private void OpenFolder_OnClick(object sender, RoutedEventArgs e)
-    {
-        var path = FindDocumentPath();
-        if (path is null)
+        try
         {
-            Notice.Info(Lang.T("String.Help.NotFound"));
-            return;
+            var path = Path.Combine(Path.GetTempPath(),
+                "lpml-doc-" + Guid.NewGuid().ToString("N") + ".md");
+            File.WriteAllText(path, text);
+            TryOpen(path);
         }
-        TryOpen(Path.GetDirectoryName(path)!);
-    }
-
-    private string? FindDocumentPath()
-    {
-        if (_current is null) return null;
-        foreach (var language in new[] { CurrentLanguage, CurrentLanguage == LauncherLanguage.English ? LauncherLanguage.ZhHans : LauncherLanguage.English })
+        catch (Exception ex)
         {
-            var relative = Path.Combine("docs", HelpDocuments.FolderName(language), _current.FileName(language));
-            foreach (var root in Roots())
-            {
-                var full = Path.Combine(root, relative);
-                if (File.Exists(full)) return full;
-            }
+            Notice.Info(Lang.T("String.Help.OpenExternalFailed") + " " + ex.Message);
         }
-        return null;
     }
 
     private static void TryOpen(string target)

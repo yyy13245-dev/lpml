@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using LPML.Core;
 using LPML.Core.Update;
 using LPML.Core.Utils;
 
@@ -86,7 +87,7 @@ public static class UpdateStaging
             Pid = pid,
             Num = num,
             Id = Value(args, IdArg) ?? "",
-            Exe = Value(args, ExeArg) ?? "LPML.exe"
+            Exe = Value(args, ExeArg) ?? PlatformInfo.ExecutableFileName
         };
     }
 
@@ -134,11 +135,12 @@ public static class UpdateStaging
 
         try
         {
-            // 旧主进程退出时守护进程也要退出，两者都锁着原目录的 exe。
-            // 不按 PID 猜，直接探测所有 exe 是否可独占写，最可靠；
+            // 旧主进程退出时守护进程也要退出，两者都锁着原目录的程序文件。
+            // 不按 PID 猜，直接探测程序文件是否可独占写，最可靠；
             // 新包的可执行文件名可能与旧版不同，所以遍历整个目录。
+            // Unix 上没有 .exe 后缀，判断依据是可执行位（PlatformInfo）。
             var deadline = DateTime.UtcNow.AddSeconds(25);
-            foreach (var exe in Directory.EnumerateFiles(info.Target, "*.exe"))
+            foreach (var exe in Directory.EnumerateFiles(info.Target).Where(PlatformInfo.IsProgramFile))
                 WaitUntilWritable(exe, deadline, logPath);
 
             var oldFiles = CollectOldFiles(info.Target, info.Source);
@@ -157,6 +159,9 @@ public static class UpdateStaging
             var finalExe = Path.Combine(info.Target, info.Exe);
             if (!File.Exists(finalExe))
                 throw new IOException("更新后找不到可执行文件：" + finalExe);
+
+            // zip 解出来的文件没有可执行位，Unix 上不补这一下 Process.Start 会直接失败
+            PlatformInfo.MakeExecutable(finalExe);
 
             var startInfo = new ProcessStartInfo(finalExe)
             {
@@ -209,7 +214,8 @@ public static class UpdateStaging
             {
                 string name = Path.GetFileName(file).ToLowerInvariant();
                 string extension = Path.GetExtension(file);
-                if (extension.Equals(".exe", StringComparison.OrdinalIgnoreCase)
+                if (PlatformInfo.IsProgramFile(file)
+                    || extension.Equals(".exe", StringComparison.OrdinalIgnoreCase)
                     || extension.Equals(".dll", StringComparison.OrdinalIgnoreCase)
                     || extension.Equals(".pdb", StringComparison.OrdinalIgnoreCase)
                     || name.EndsWith(".deps.json", StringComparison.Ordinal)

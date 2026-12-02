@@ -1,4 +1,4 @@
-﻿# LPML — Let's Play Minecraft Launcher
+# LPML — Let's Play Minecraft Launcher
 
 一款用 **.NET 10 + WPF** 写的 Minecraft Java 版启动器：界面简洁、功能藏在分级菜单里，
 自定义程度对标 PCL / HMCL，多线程分段下载 + 按文件大小自适应并发，下载源可在
@@ -11,11 +11,16 @@
 > **LPML = Let's Play Minecraft Launcher**
 > 绿色便携：不写系统盘、不写注册表、不写用户 AppData，整个目录拷到 U 盘就能带走。
 
+**当前版本**：0.1.01
+
 **项目仓库**：<https://github.com/yyy13245-dev/lpml>
 
 **开源许可**：GNU GPL-3.0-or-later（SPDX 标识 `GPL-3.0-or-later`）· 完整文本见 [LICENSE](/LICENSE) · 版权与署名见 [NOTICE](/NOTICE)
 
 **运行环境**：Windows 10/11（x64）· [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（框架依赖发布时）· 运行游戏另需与 MC 版本匹配的 Java
+
+> **Avalonia 版**：`src/LPML.App.Avalonia` 与 WPF 版共用 Core 和语言包，目标平台为 Windows / Linux
+> （net10.0，不依赖 Windows Desktop 运行时）。两套界面功能已基本对齐，按需要选平台与打包方式。
 
 **目录**：[主要特性](#-主要特性) · [快速开始](#-快速开始) · [编译与运行](#-编译与运行) · [项目结构](#-项目结构) · [已知限制](#️-已知限制) · [许可与免责声明](#-许可与免责声明) · [完整免责声明](/DISCLAIMER.md) · [LICENSE](/LICENSE) · [NOTICE](/NOTICE)
 
@@ -224,10 +229,10 @@ LPML.exe --cli [选项]
 启动期间**启动按钮、实例下拉框、静音按钮一起置灰**，`finally` 保证无论成败都恢复。
 文件缺失会给出明确原因（缺 JSON 还是缺 jar、文件实际在哪个目录），不会再用误导性的「Java 0」。
 
-**同一时刻只允许一个游戏**：游戏运行时，右下角悬浮按钮和开始游戏页的启动按钮都会变成
-「⏹ 关闭游戏」，点一下立即结束游戏进程（含子进程）；此时再点任何启动入口都只会提示「游戏正在运行」，
-不会开出第二个进程。启动器关掉再打开，如果上次的游戏还在跑，也会认出它并保持这个状态。
-用户主动关闭不会弹崩溃提示，日志里记为「用户主动关闭了游戏」。
+**多实例并行**：可以同时开多个游戏。只要有实例在跑，右下角悬浮按钮就变成「⏹ 结束游戏」，
+点开是一块展开板，列出当前所有运行中的实例（实例名 + PID）；选中一个点「结束所选」，
+只结束那一个进程（含子进程），其它实例照常运行。启动器关掉再打开，如果上次的游戏还在跑，
+也会认出它并继续列在这块板里。用户主动结束不会弹崩溃提示，日志里记为「用户主动关闭了游戏」。
 
 ### 静音模式
 开始游戏页的**一键按钮**：按下就把该实例 `options.txt` 里的音量项全部写 0。
@@ -244,11 +249,12 @@ LPML.exe --cli [选项]
        ├─ 📄 项目说明              功能总览、项目结构与编译方式
        └─ ✍️ Markdown 语法支持     内置解释器支持哪些写法
             ↓ 点进去
-       内容（← 返回 / 用外部程序打开 / 打开所在文件夹）
+       内容（← 返回 / 用外部程序打开）
 ```
 
-- **中英双语**：文档放 `docs/zh-CN/` 与 `docs/en-US/`，按当前界面语言自动选择；
-  当前语言缺文件时回退另一种语言，不会白屏
+- **中英双语**：文档源文件放 `docs/zh-CN/` 与 `docs/en-US/`，按当前界面语言自动选择；
+  发布版由 `tools/embed_docs.py` 内嵌进 C#，输出目录没有独立 .md；
+  当前语言缺内容时回退另一种语言，不会白屏
 - **文件名一律用 ASCII**（`guide.md` / `readme.md` / `markdown.md`）——
   中文文件名在 Windows 上解压会乱码，这是刻意的
 - **文件写成 UTF-8 with BOM**，记事本等工具打开也不乱码
@@ -543,8 +549,8 @@ Windows 任务管理器的「进程」页会把两个 LPML 折叠在**同一组*
 ```
 LPML.sln
 src/
-├─ LPML.Core/            # 纯逻辑（net10.0，零第三方依赖，可单测）
-│  ├─ Core/              # AppPaths / Log / LauncherContext
+├─ LPML.Core/            # 纯逻辑（net10.0，零第三方依赖，可单测，跨平台）
+│  ├─ Core/              # AppPaths / Log / LauncherContext / PlatformInfo / SystemMemory
 │  ├─ Config/            # 设置模型与持久化
 │  ├─ Mirror/            # 下载源与 URL 重写
 │  ├─ Download/          # HTTP / 分段下载 / 调度 / 限速 / TEMP 策略
@@ -553,18 +559,29 @@ src/
 │  ├─ Auth/              # 微软 / 离线 / Yggdrasil(LittleSkin)
 │  ├─ Launch/            # 参数构建、进程管理
 │  ├─ Instances/ Mods/ Integration/
-│  └─ Utils/             # JSON / Hash / File / ObservableObject
-└─ LPML.App/             # WPF 界面（net10.0-windows）
-   ├─ Locales/           # ★ 语言包：zh-CN.xaml / en-US.xaml（各 1530 条）
-   ├─ Guard/             # 日志守护进程：进程入口、命名管道协议、看门狗
-   ├─ Services/          # LanguageService（运行时切换语言包）
-   ├─ Themes/ Styles/    # 主题画刷与控件样式（含动效）
-   ├─ Helpers/           # 毛玻璃、动效、主题服务
-   ├─ Views/             # 19 个页面（含任务中心、版本安装页、整合包安装页、模组下载页、文档页）
-   ├─ Windows/           # 独立窗口（启动进度窗、提示窗、首次启动协议窗等）
-   └─ Controls/          # 任务中心、多进度控件
+│  └─ Utils/             # JSON / Hash / File / ShellHelper / ObservableObject
+├─ LPML.App/             # WPF 界面（net10.0-windows，Windows 版）
+│  ├─ Locales/           # ★ 语言包：zh-CN.xaml / en-US.xaml（唯一数据源，两个 UI 共用）
+│  ├─ Guard/             # 日志守护进程：进程入口、命名管道协议、看门狗
+│  ├─ Services/          # LanguageService（运行时切换语言包）
+│  ├─ Themes/ Styles/    # 主题画刷与控件样式（含动效）
+│  ├─ Helpers/           # 毛玻璃、动效、主题服务
+│  ├─ Views/             # 19 个页面（含任务中心、版本安装页、整合包安装页、模组下载页、文档页）
+│  ├─ Windows/           # 独立窗口（启动进度窗、提示窗、首次启动协议窗等）
+│  └─ Controls/          # 任务中心、多进度控件
+└─ LPML.App.Avalonia/    # Avalonia 界面（net10.0，跨平台版，迁移中）
+   ├─ Styles/            # 主题色板（明/暗）与圆角卡片样式（空闲/悬停/按下/选中）
+   ├─ Views/             # 已移植：开始游戏、实例、设置
+   ├─ Localization/      # 复用 WPF 的 Locales/*.xaml，运行时按 x:Key 解析
+   └─ Services/          # LauncherHost（Core 上下文宿主）
 tools/static_check.py    # 静态校验脚本
 ```
+
+> **两套 UI 的关系**：`LPML.Core` 是唯一实现，两个 UI 只是外壳；语言包、配置、实例数据完全共用。
+> Avalonia 版已实现 17 个页面：开始游戏、下载中心、实例、文件夹、模组、实例设置、内容、
+> 联机、模组下载、任务中心、账户、日志、文档、关于、设置（另有确认/文本输入/文档查看等对话框）。
+> 逻辑接的是同一套 `LPML.Core`；少数重流程（游戏安装编排、模组版本安装）暂仍在 WPF 版，后续同步推进。
+
 
 ---
 
@@ -572,21 +589,47 @@ tools/static_check.py    # 静态校验脚本
 
 要求：**.NET 10 SDK**（含 Windows Desktop 运行时）、Windows 10 1809+ / Windows 11。
 
+统一的构建入口是根目录的 `LPML.csproj`，用 `-p:Ui=` 选 UI，不必再走 `build.ps1`
+（PowerShell 默认执行策略下直接敲 `build.ps1` 会报"无法识别为 cmdlet"）。
+
 ```powershell
-# 开发运行
+# ── 编译（默认 Release，Ui 默认 wpf）
+dotnet build LPML.csproj -p:Ui=wpf
+dotnet build LPML.csproj -p:Ui=avalonia
+dotnet build LPML.csproj -p:Ui=both
+
+# ── 发布：输出到 publish\release / publish\release-avalonia
+dotnet publish LPML.csproj -p:Ui=wpf
+dotnet publish LPML.csproj -p:Ui=avalonia
+dotnet publish LPML.csproj -p:Ui=both
+
+# ── Linux 目标（Avalonia）
+dotnet publish LPML.csproj -p:Ui=avalonia -p:Runtime=linux-x64
+
+# ── Debug / 自包含（目标机无需装 .NET 10）
+dotnet publish LPML.csproj -p:Ui=wpf -p:Configuration=Debug
+dotnet publish LPML.csproj -p:Ui=wpf -p:SelfContained=true
+
+# ── 直接运行某个 UI
 dotnet run --project src\LPML.App
-
-# 常规多文件发布（推荐，.NET 默认布局，不做任何目录整理）
-.\build.ps1                       # 或双击 build.bat
-# 等价于：
-# dotnet publish src\LPML.App -c Release -r win-x64 --self-contained false -o publish\release
-
-# 自包含多文件（目标机无需装 .NET 10）
-.\build.ps1 -SelfContained $true
-
-# Debug 发布
-.\build.ps1 -Configuration Debug
+dotnet run --project src\LPML.App.Avalonia
 ```
+
+`LPML.sln` 仍只含 WPF 版，供 IDE 打开；`dotnet build LPML.sln` 不会被动还原
+Avalonia 包。要编译 Avalonia 一律走上面的 `LPML.csproj -p:Ui=avalonia`。
+缓存位置由 NuGet 决定：若已把 `NUGET_PACKAGES` 指到 D 盘，两个 UI 都不会写 C 盘缓存。
+
+### 双 UI 开发约定
+
+- **逻辑只写一遍**：功能、配置、下载、启动全部落在 `LPML.Core`，两个 UI 只做壳。
+- **文案只写一遍**：`Locales/zh-CN.xaml`、`en-US.xaml` 是唯一数据源；Avalonia 版在运行时按 `x:Key` 解析同一份文件。
+- **加页面时两边一起加**：WPF 版放 `Views/`，Avalonia 版放 `src/LPML.App.Avalonia/Views/`，命名保持一致。
+- **配色键名保持同名**：`Brush.Window / Brush.Card / Brush.CardHover / Brush.CardPressed / Brush.Accent`，
+  改配色时两边对着改。Avalonia 版把明暗两套放在 `Styles/Theme.axaml` 的 `ThemeDictionaries` 里。
+- **动效先不做**：Avalonia 不原生支持 WPF 的 Storyboard/Trigger 那一套，卡片先保证
+  空闲 / 悬停 / 按下 / 选中四种状态的配色区分，等外壳稳定后再补动画。
+
+
 
 把整个 publish 文件夹拷到 U 盘任意位置即可；运行后所有数据都写在该文件夹内，不留系统盘。
 
@@ -671,7 +714,7 @@ LPML **不内置、不分发、不代管任何 Client ID**。启动器只提供�
 - 在法律允许的最大范围内，维护者与贡献者不对任何直接或间接损失负责；本声明不排除适用法律赋予你的、不可放弃的权利。
 - **第三方组件**：联机功能使用未经修改的 Terracotta | 陶瓦联机（© Burning_TNT 及贡献者，AGPL-3.0-or-later 含例外条款）与 EasyTier 二进制，版权归各自权利人。LPML 仅通过其本地 HTTP API 交互，界面已标注版权信息；该例外条款不使 LPML 本身被 AGPL 涵盖。
 
-首次启动会显示《用户协议与免责声明》（`docs/<语言>/agreement.md`）：图形界面点击「同意并继续」，命令行输入 `是` / `我同意` / `同意` / `yes`，同意后才能使用；「文档」页可随时重新查阅，命令行也可输入 `agreement` 重看。
+首次启动会显示《用户协议与免责声明》（源文件 `docs/<语言>/agreement.md`，发布版内嵌在程序里）：图形界面点击「同意并继续」，命令行输入 `是` / `我同意` / `同意` / `yes`，同意后才能使用；「文档」页可随时重新查阅，命令行也可输入 `agreement` 重看。
 
 ---
 

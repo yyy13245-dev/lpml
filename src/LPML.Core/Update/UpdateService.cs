@@ -350,6 +350,16 @@ public static class UpdateService
             entry.ExtractToFile(destination, true);
         }
 
+        // zip 里没有 Unix 可执行位。不补上的话，下一步「找可执行文件」会认不出来，
+        // 启动也会因为权限不足直接失败。Windows 上这个调用是空实现。
+        foreach (var file in Directory.EnumerateFiles(appDir))
+        {
+            var name = Path.GetFileName(file);
+            if (string.Equals(name, PlatformInfo.ExecutableFileName, StringComparison.OrdinalIgnoreCase) ||
+                (!Path.HasExtension(name) && name.StartsWith("LPML", StringComparison.OrdinalIgnoreCase)))
+                PlatformInfo.MakeExecutable(file);
+        }
+
         var files = Directory.EnumerateFiles(appDir).ToList();
         var dirs = Directory.EnumerateDirectories(appDir).ToList();
         if (files.Count == 0 && dirs.Count == 1 && FindExecutable(dirs[0]) is not null)
@@ -357,14 +367,14 @@ public static class UpdateService
         return appDir;
     }
 
-    /// <summary>优先 LPML.exe，其次任意 exe。</summary>
+    /// <summary>优先平台默认可执行文件名（Windows: LPML.exe，其它: LPML），其次目录里任意可执行文件。</summary>
     public static string? FindExecutable(string directory)
     {
-        var preferred = Path.Combine(directory, "LPML.exe");
-        if (File.Exists(preferred)) return "LPML.exe";
-        return Directory.EnumerateFiles(directory, "*.exe")
+        var preferred = PlatformInfo.ExecutableFileName;
+        if (File.Exists(Path.Combine(directory, preferred))) return preferred;
+        return Directory.EnumerateFiles(directory)
             .Select(Path.GetFileName)
-            .FirstOrDefault();
+            .FirstOrDefault(name => name is not null && PlatformInfo.IsProgramFile(Path.Combine(directory, name)));
     }
 
     private static void TryDeleteDirectory(string path)

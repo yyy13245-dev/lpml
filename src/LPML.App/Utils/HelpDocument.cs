@@ -1,4 +1,4 @@
-using System.IO;
+using LPML.App.Data;
 using LPML.Core.Config;
 
 namespace LPML.App.Utils;
@@ -22,7 +22,8 @@ public sealed class HelpCategory
 
 /// <summary>
 /// 内置文档条目。以后要加「MC 玩法教程」之类的文档，
-/// 只要在这里加一项，并把对应的 Markdown 放到 docs/&lt;语言&gt;/ 下即可，界面不用改。
+/// 只要在这里加一项，并在 tools/embed_docs.py 的文档清单里加入那份 Markdown，
+/// 重新生成 EmbeddedDocuments.cs 即可，界面不用改。
 /// </summary>
 public sealed class HelpDocument
 {
@@ -47,10 +48,10 @@ public sealed class HelpDocument
     /// <summary>英文简介。</summary>
     public string SummaryEn { get; init; } = "";
 
-    /// <summary>中文文档文件名（位于 docs/zh-CN/ 下）。</summary>
+    /// <summary>中文文档在内嵌数据源里的键名（对应 docs/zh-CN/ 下的源文件）。</summary>
     public string FileZh { get; init; } = "";
 
-    /// <summary>英文文档文件名（位于 docs/en-US/ 下）。</summary>
+    /// <summary>英文文档在内嵌数据源里的键名（对应 docs/en-US/ 下的源文件）。</summary>
     public string FileEn { get; init; } = "";
 
     public string Title(LauncherLanguage language)
@@ -137,79 +138,24 @@ public static class HelpDocuments
         => All.FirstOrDefault(d => string.Equals(d.Id, id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// 按当前语言列出实际可用的文档。
-    /// 内置清单里的条目按原顺序在前（带图标和简介），
-    /// 目录里多出来的 .md 会自动补进来 —— 往 docs 里丢一个 Markdown 就会出现在列表上，
-    /// 不用改任何代码。
+    /// 列出实际可用的文档：只看 EmbeddedDocuments 里有没有对应正文。
+    /// 不再扫输出目录——Markdown 已经编译进 C#，运行时不存在 .md 文件。
     /// </summary>
     public static List<HelpDocument> Resolve(string docsRoot, LauncherLanguage language)
     {
-        var folder = Path.Combine(docsRoot, FolderName(language));
-        var otherFolder = Path.Combine(docsRoot, FolderName(Other(language)));
+        var folder = FolderName(language);
+        var other = folder == "en-US" ? "zh-CN" : "en-US";
         var result = new List<HelpDocument>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var document in All)
         {
             var name = document.FileName(language);
-            if (Exists(folder, name) || Exists(otherFolder, name))
-            {
+            if (EmbeddedDocuments.Get(folder, name) is not null ||
+                EmbeddedDocuments.Get(other, document.FileName(
+                    language == LauncherLanguage.English ? LauncherLanguage.ZhHans : LauncherLanguage.English)) is not null)
                 result.Add(document);
-                seen.Add(name);
-            }
-        }
-
-        // 目录里额外放的 Markdown：用文件里的一级标题当标题，取不到就用文件名
-        foreach (var file in SafeList(folder).Concat(SafeList(otherFolder)))
-        {
-            var name = Path.GetFileName(file);
-            if (!seen.Add(name)) continue;
-
-            var id = Path.GetFileNameWithoutExtension(name);
-            var title = ReadTitle(file) ?? id.Replace('-', ' ');
-            result.Add(new HelpDocument
-            {
-                CategoryId = "launcher",
-                Id = id,
-                Icon = "📄",
-                TitleZh = title,
-                TitleEn = title,
-                SummaryZh = "",
-                SummaryEn = "",
-                FileZh = name,
-                FileEn = name
-            });
         }
 
         return result;
-    }
-
-    private static LauncherLanguage Other(LauncherLanguage language)
-        => language == LauncherLanguage.English ? LauncherLanguage.ZhHans : LauncherLanguage.English;
-
-    private static bool Exists(string folder, string fileName)
-        => !string.IsNullOrWhiteSpace(fileName) && File.Exists(Path.Combine(folder, fileName));
-
-    private static IEnumerable<string> SafeList(string folder)
-    {
-        try { return Directory.Exists(folder) ? Directory.GetFiles(folder, "*.md") : Array.Empty<string>(); }
-        catch (Exception) { return Array.Empty<string>(); }
-    }
-
-    /// <summary>读 Markdown 里第一个一级标题，用来给"目录里多出来的文档"起名字。</summary>
-    private static string? ReadTitle(string file)
-    {
-        try
-        {
-            foreach (var line in File.ReadLines(file))
-            {
-                var text = line.Trim().TrimStart('\uFEFF');
-                if (!text.StartsWith("# ")) continue;
-                var title = text.Substring(2).Trim();
-                return title.Length == 0 ? null : title;
-            }
-        }
-        catch (Exception) { }
-        return null;
     }
 }

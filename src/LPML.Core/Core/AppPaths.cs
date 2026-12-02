@@ -1,4 +1,3 @@
-using System.Reflection;
 using LPML.Core.Utils;
 
 namespace LPML.Core;
@@ -95,17 +94,10 @@ public sealed class AppPaths
 
     public AppPaths()
     {
-        string baseDir;
-        try
-        {
-            var asm = Assembly.GetEntryAssembly()?.Location;
-            baseDir = string.IsNullOrEmpty(asm) ? AppContext.BaseDirectory : Path.GetDirectoryName(asm)!;
-        }
-        catch
-        {
-            baseDir = AppContext.BaseDirectory;
-        }
-        if (string.IsNullOrEmpty(baseDir)) baseDir = AppContext.BaseDirectory;
+        // 单文件发布时 Assembly.Location 恒为空字符串（IL3000），
+        // AppContext.BaseDirectory 才是唯一可靠的程序根目录。
+        var baseDir = AppContext.BaseDirectory;
+        if (string.IsNullOrEmpty(baseDir)) baseDir = Directory.GetCurrentDirectory();
         if (string.IsNullOrEmpty(baseDir)) baseDir = Environment.CurrentDirectory;
 
         RootDirectory = baseDir;

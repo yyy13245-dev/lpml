@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Avalonia 版界面。与 WPF 版并行存在，共用 LPML.Core：
+      dotnet build src/LPML.App.Avalonia          # 只编 Avalonia 版
+      dotnet build src/LPML.App                   # 只编 WPF 版
+    本项目默认不在 LPML.sln 里，避免 `dotnet build LPML.sln` 时被动还原 Avalonia 包。
+    统一用根目录的 LPML.csproj 选择：dotnet build LPML.csproj -p:Ui=avalonia|wpf|both。
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>LPML.App.Avalonia</RootNamespace>
+    <AssemblyName>LPML.Avalonia</AssemblyName>
+    <Product>LPML Launcher (Avalonia)</Product>
+    <Version>0.1.01</Version>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <NoWarn>CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+    <!-- Avalonia 12 没有 Avalonia.Diagnostics（它停在 11.3.x），DevTools 后续按需单独接入 -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LPML.Core\LPML.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    语言包由 tools/embed_docs.py 生成到 Data/EmbeddedLocales.cs；
+    内置文档与法律文本直接链接 WPF 版的生成源，两个 UI 共用同一份数据，
+    不往输出目录拷 .md / .xaml / LICENSE / NOTICE 独立文件。
+  -->
+  <ItemGroup>
+    <Compile Include="..\LPML.App\Data\EmbeddedDocuments.cs" Link="Data\EmbeddedDocuments.cs" />
+  </ItemGroup>
+
+</Project>

@@ -20,14 +20,34 @@ problems = []
 warnings = []
 info = []
 
+# 编译产物目录里的代码是工具生成的（*.g.cs、AssemblyInfo.cs 等），
+# 既不是人写的，也不该参与「未定义类型 / 歧义类型」这类源码检查：
+# 扫进来只会把 BCL 类型（UTF8Encoding、NamedPipeClientStream…）报成未定义，
+# 把 XAML 生成的分部类报成歧义，最后满屏误报没人看。
+SKIP_DIRS = {"bin", "obj", ".git", ".vs", "node_modules", "publish"}
+
+# 生成文件：文件名形如 Xxx.g.cs / Xxx.g.i.cs / AssemblyInfo.cs / GlobalUsings.g.cs
+GENERATED_SUFFIXES = (".g.cs", ".g.i.cs", ".AssemblyAttributes.cs", ".AssemblyInfo.cs")
+
+
 def walk(ext):
-    for base, _dirs, files in os.walk(SRC):
+    for base, dirs, files in os.walk(SRC):
+        # 原地裁剪 dirs，os.walk 就不会再往下走
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         for name in files:
-            if name.endswith(ext):
-                yield os.path.join(base, name)
+            if not name.endswith(ext):
+                continue
+            if name.endswith(GENERATED_SUFFIXES) or name == "AssemblyInfo.cs":
+                continue
+            # 内嵌文档 / 语言包是生成出来的纯数据文件，正文里出现 HelpDocument、
+            # Process 这类单词是文档内容，不是代码引用；它们由编译器校验。
+            if ext == ".cs" and name in ("EmbeddedDocuments.cs", "EmbeddedLocales.cs"):
+                continue
+            yield os.path.join(base, name)
 
 cs_files = list(walk(".cs"))
-xaml_files = list(walk(".xaml"))
+# Avalonia 的 XAML 扩展名是 .axaml，按 ".xaml" 匹配会整批漏掉
+xaml_files = list(walk(".xaml")) + list(walk(".axaml"))
 
 # ───────────────────────── 1. C# 括号配平 ─────────────────────────
 def strip_strings_and_comments(text):
@@ -127,10 +147,19 @@ for path in xaml_files:
         name = element.get(XAML_NS + "Name")
         if name:
             names.add(name)
+    # x:Key 只在同一个 ResourceDictionary 里才算冲突：
+    # 主题字典（Dark / Light）本来就同名不同值，按整个文件查会全是误报。
+    parents = {child: parent for parent in root.iter() for child in parent}
+    by_scope = {}
+    for element in root.iter():
         key = element.get(XAML_NS + "Key")
-        if key:
-            keys.append(key)
-    dup = {k for k in keys if keys.count(k) > 1}
+        if not key:
+            continue
+        scope = element
+        while scope is not None and scope.tag.split('}')[-1] != "ResourceDictionary":
+            scope = parents.get(scope)
+        by_scope.setdefault(scope, []).append(key)
+    dup = {k for scoped in by_scope.values() for k in scoped if scoped.count(k) > 1}
     if dup:
         problems.append(f"[XAML] {os.path.relpath(path, ROOT)} 重复的 x:Key：{sorted(dup)}")
     xaml_names[path] = names
@@ -177,7 +206,22 @@ Java Text Id Items Groups Versions Environment Service Theme Settings Paths Acco
 Loaders ManifestService Modpacks Resolver Downloads Launcher Overrides CustomBaseUrls Children ColumnDefinitions
 GridUnitType HorizontalAlignment VerticalAlignment Orientation Thickness CornerRadius
 Seq Binding Xaml Wpf Win32 Forms Drawing Animation Shapes Documents Controls Primitives
+Avalonia AvaloniaXamlLoader ThemeVariant EmbeddedDocuments EmbeddedLocales
+TopLevel TaskCreationOptions
 """.split())
+
+# 控件引用检查会命中 TimeSpan.FromSeconds / Convert.ToInt32 这类「类型.静态成员」写法，
+# 也会命中 App.GameSession、state.Entry 这类「属性.成员」写法，但 BCL 白名单要到第 5 节才定义，
+# 所以先把命中项攒着，等白名单与成员名单就绪后再过滤输出。
+control_findings = []
+
+# 项目里声明过的属性 / 字段名：这些不是控件，不该报「未在 XAML 声明」
+declared_members = set()
+for _path in cs_files:
+    _text = open(_path, encoding='utf-8').read()
+    for _m in re.finditer(r'\b(?:public|private|internal|protected|static|readonly|const|volatile)\s+'
+                          r'[\w<>,\.\?\[\]]+\s+(\w+)\s*(?:\{|=>|;|=)', _text):
+        declared_members.add(_m.group(1))
 
 for xaml_path, names in xaml_names.items():
     cs_path = xaml_path + ".cs"
@@ -197,7 +241,8 @@ for xaml_path, names in xaml_names.items():
             continue
         missing.add(ident)
     if missing:
-        warnings.append(f"[控件] {os.path.relpath(cs_path, ROOT)} 使用了未在 XAML 声明的标识符：{sorted(missing)}")
+        # BCL 名单在本段之后才定义，先记下来，等名单就绪再筛一遍并输出
+        control_findings.append((cs_path, missing))
 
 # ───────────────────────── 4b. XAML 事件处理器是否存在于后台代码 ─────────────────────────
 EVENT_ATTRS = {"Click", "SelectionChanged", "Loaded", "Unloaded", "Checked", "Unchecked", "LostFocus",
@@ -324,7 +369,21 @@ SoundPlayerAction
 ResourceDictionaryKey ThemeDictionaryExtension StaticResourceExtension DynamicResourceExtension
 BindingBase RelativeSource TemplateBindingExtension
 XmlDataProvider ObjectDataProvider CollectionViewSource
+Encoding UTF8Encoding Thread BigInteger Action
+TcpClient TarReader BinaryReader BinaryWriter
+NamedPipeClientStream NamedPipeServerStream
+GifBitmapDecoder BlockUIContainer ListItem
+ShutdownMode Stretch TextWrapping StringComparer VisualTreeHelper NumberStyles
+Cursors Mouse MouseButton MouseButtonState Key Console ColumnDefinitions
 """.split())
+
+# BCL 名单就绪：把「类型.静态成员」「属性.成员」这两类误报剔除，
+# 只留下真正像控件名、却没在 XAML 里声明也没在项目里声明过的标识符
+for cs_path, missing in control_findings:
+    missing -= bcl
+    missing -= declared_members
+    if missing:
+        warnings.append(f"[控件] {os.path.relpath(cs_path, ROOT)} 使用了未在 XAML 声明的标识符：{sorted(missing)}")
 
 for path in cs_files:
     text = open(path, encoding='utf-8').read()
@@ -361,7 +420,7 @@ for path in xaml_files:
     base_dir = os.path.dirname(path)
     for m in re.finditer(r'(?<![A-Za-z])Source="([^"]+)"', text):
         value = m.group(1)
-        if value.startswith('pack:') or value.startswith('/'):
+        if value.startswith('pack:') or value.startswith('/') or value.startswith('avares://'):
             continue
         target = os.path.normpath(os.path.join(base_dir, value.replace('/', os.sep)))
         if not os.path.exists(target):
@@ -394,11 +453,19 @@ for proj in ("LPML.Core", "LPML.App"):
         for dm in re.finditer(r'\b(?:public|internal|private)?\s*(?:sealed\s+|abstract\s+|static\s+|partial\s+|readonly\s+)*(?:class|record|struct|interface|enum)\s+(\w+)', text):
             decl.setdefault(dm.group(1), set()).add(ns)
     for f in pfiles:
-        raw = open(f, encoding='utf-8').read()
+        # 首个 using 前面可能带 BOM，不剥掉会让「^using」全部匹配失败
+        raw = open(f, encoding='utf-8').read().lstrip('\ufeff')
         code = _strip(raw)
-        vis = _ancestors(ns_of[f]) | set(re.findall(r'^using\s+([\w\.]+)\s*;', raw, re.M))
+        usings = set(re.findall(r'^\s*using\s+([\w\.]+)\s*;', raw, re.M))
+        # 完全限定写法（LPML.Core.Instances.IsolationMode）等价于已导入该命名空间，
+        # 属性名与类型名同名时（IsolationMode IsolationMode）也不再算「未导入」
+        qualified = {(m.group(1), m.group(2)) for m in
+                     re.finditer(r'\b((?:[A-Za-z_]\w*\.)+)([A-Z]\w*)', code)}
+        vis = _ancestors(ns_of[f]) | usings | {prefix for prefix, _ in qualified}
+        qualified_types = {name for _, name in qualified}
         idents = set(re.findall(r'(?<![.\w])([A-Z]\w*)', code))
-        miss = sorted({n for n in idents if n in decl and not (decl[n] & vis)})
+        miss = sorted({n for n in idents
+                       if n in decl and n not in qualified_types and not (decl[n] & vis)})
         if miss:
             problems.append(f"[using] {os.path.relpath(f, ROOT)} 用了未导入的项目类型 {miss}（会得到 CS0246）")
         dup = [n for n in idents if n in decl and len([d for d in decl[n] if d in vis]) > 1]
@@ -424,6 +491,11 @@ for path in cs_files:
             j = i
             while j < len(lines) and re.match(r'\s*(catch|finally)\b', lines[j]):
                 if re.match(r'\s*finally', lines[j]): break
+                if re.search(r'\)\s*when\b', lines[j]):
+                    # 带异常过滤器（catch (X) when (...)）只处理满足条件的异常，
+                    # 不会把后续派生类型的 catch 变成不可达，不算 CS0160
+                    j += 1
+                    continue
                 m = re.search(r'catch\s*\(\s*([\w\.]+)', lines[j])
                 group.append((j + 1, m.group(1) if m else 'Exception'))
                 j += 1
@@ -443,7 +515,9 @@ for path in cs_files:
 
 # ───────────────────────── 9. 游离成员（方法声明出现在类型体外 → CS1519/CS1513） ─────────────────────────
 for path in cs_files:
-    lines = open(path, encoding='utf-8').read().split('\n')
+    # 字符串与注释里的 { } 会被当成代码块边界，深度一旦算歪，
+    # 类内部的方法就会被误报成「声明在类型体外」，所以先剥掉再数
+    lines = strip_strings_and_comments(open(path, encoding='utf-8').read()).split('\n')
     depth = 0
     in_ns = False
     for i, line in enumerate(lines):
@@ -512,8 +586,12 @@ for xf in xaml_files:
         rng = _body_range(code, handler)
         if not rng: continue
         body = code[rng[0]:rng[1]]
+        # 常见防护写法：开头用 if (_ready) / if (!_initialized) return; 挡住初始化期的回调
+        guarded = re.search(r'\bif\s*\([^)]*_\w+[^)]*\)\s*\{?\s*return\b', body)
         for n in set(re.findall(r'\b(' + '|'.join(map(re.escape, order)) + r')\b', body)):
-            if order[n] > order[owner] and not re.search(re.escape(n) + r'\s+is\s+null', body):
+            if order[n] > order[owner] and not guarded \
+                    and not re.search(re.escape(n) + r'\s+is\s+null', body) \
+                    and not re.search(re.escape(n) + r'\s*\?\.', body):
                 problems.append(f"[NRE] {os.path.relpath(xf, ROOT)} <{owner}={handler}> 引用后声明的 {n} 且无 null 守卫")
 
 # ── 12. 对只读计算属性的绑定必须显式 OneWay（否则运行时抛 InvalidOperationException）──

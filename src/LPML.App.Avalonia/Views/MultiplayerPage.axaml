@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.MultiplayerPage">
+
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="14">
+
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="{loc:Tr String.Multi.Title}" />
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Tr String.Multi.Subtitle}" />
+            </StackPanel>
+
+            <Border Classes="card" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Text="{loc:Tr String.Multi.CoreTitle}" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Tr String.Multi.CoreSubtitle}" />
+                    <TextBlock x:Name="CoreStatus" Classes="muted" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primary" Content="{loc:Tr String.Multi.DownloadCore}" Click="Install_OnClick" />
+                        <Button Classes="base" Content="{loc:Tr String.Multi.UninstallCore}" Click="Uninstall_OnClick" />
+                    </StackPanel>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Tr String.Multi.LocalOnlyNote}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Text="{loc:Tr String.Multi.ActionTitle}" />
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Tr String.Multi.CreateRoomHint}" />
+                    <TextBlock Classes="caption" Text="{loc:Tr String.Account.PlayerName}" />
+                    <TextBox x:Name="PlayerBox" />
+                    <TextBlock Classes="caption" Text="{loc:Tr String.Multi.RoomCode}" />
+                    <TextBox x:Name="RoomBox" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="base" Content="{loc:Tr String.Multi.CreateRoom}" Click="Create_OnClick" />
+                        <Button Classes="base" Content="{loc:Tr String.Avalonia.GenerateCode}" Click="Generate_OnClick" />
+                        <Button Classes="base" Content="{loc:Tr String.Multi.JoinRoom}" Click="Join_OnClick" />
+                    </StackPanel>
+                    <TextBlock x:Name="HintText" Classes="caption" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.LoaderInstallPage">
+
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="14">
+
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="{loc:Tr String.Download.TabLoader}" />
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Tr String.Download.LoaderHint}" />
+            </StackPanel>
+
+            <Border Classes="card" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Text="{loc:Tr String.Download.GameVersion}" />
+                    <ComboBox x:Name="VersionCombo" HorizontalAlignment="Stretch"
+                              SelectionChanged="VersionCombo_OnSelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding ., Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="caption" Text="{loc:Tr String.Download.Loader}" />
+                    <ComboBox x:Name="LoaderCombo" HorizontalAlignment="Stretch" SelectedIndex="0"
+                              SelectionChanged="LoaderCombo_OnSelectionChanged">
+                        <ComboBoxItem Content="Fabric" />
+                        <ComboBoxItem Content="Quilt" />
+                        <ComboBoxItem Content="Forge" />
+                        <ComboBoxItem Content="NeoForge" />
+                        <ComboBoxItem Content="OptiFine" />
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Padding="0" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <TextBlock Classes="h2" Margin="14,12" Text="{loc:Tr String.ModDownload.Version}" />
+                    <ListBox Grid.Row="1" x:Name="LoaderVersionList" Background="Transparent" BorderThickness="0"
+                             SelectionChanged="LoaderVersionList_OnSelectionChanged"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="card" Padding="12" Margin="6,4">
+                                    <TextBlock Classes="h2" Text="{Binding Display, Mode=OneWay}" />
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="2" x:Name="StatusText" Classes="caption" Margin="14,10" />
+                </Grid>
+            </Border>
+
+            <Border Classes="card" Padding="18">
+                <StackPanel Spacing="10">
+                    <CheckBox x:Name="CreateInstanceCheck" IsChecked="True"
+                              Content="{loc:Tr String.Download.CreateInstance}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button Classes="primary" Content="{loc:Tr String.Download.InstallLoader}" Click="Install_OnClick" />
+                        <TextBlock x:Name="HintText" Classes="caption" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

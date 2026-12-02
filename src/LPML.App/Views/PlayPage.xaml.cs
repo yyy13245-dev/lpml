@@ -108,15 +108,11 @@ public partial class PlayPage : UserControl, IRefreshablePage
         return Math.Clamp(value, 1024, 32768);
     }
 
+    /// <summary>物理内存总量：跨平台查询在 Core 的 SystemMemory 里，界面层不再直接调 Win32。</summary>
     private static long GetTotalPhysicalMemory()
     {
-        try
-        {
-            var info = new NativeMethods.MemoryStatusEx { Length = (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MemoryStatusEx>() };
-            if (NativeMethods.GlobalMemoryStatusEx(ref info)) return (long)info.TotalPhys;
-        }
-        catch { }
-        return 8L * 1024 * 1024 * 1024;
+        var total = LPML.Core.SystemMemory.TotalPhysicalBytes;
+        return total > 0 ? total : 8L * 1024 * 1024 * 1024;
     }
 
     private async Task DetectJavaAsync()
@@ -390,32 +386,11 @@ public partial class PlayPage : UserControl, IRefreshablePage
     {
         try
         {
-            LPML.Core.Utils.FileHelper.EnsureDirectory(path);
-            Process.Start(new ProcessStartInfo("explorer.exe", path) { UseShellExecute = true });
+            LPML.Core.Utils.ShellHelper.OpenDirectory(path);
         }
         catch (Exception ex)
         {
             Log.Warn("UI", Lang.T("String.Msg.Common.OpenDirFailed") + ex.Message);
         }
-    }
-
-    private static class NativeMethods
-    {
-        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-        internal struct MemoryStatusEx
-        {
-            public uint Length;
-            public uint MemoryLoad;
-            public ulong TotalPhys;
-            public ulong AvailPhys;
-            public ulong TotalPageFile;
-            public ulong AvailPageFile;
-            public ulong TotalVirtual;
-            public ulong AvailVirtual;
-            public ulong AvailExtendedVirtual;
-        }
-
-        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
-        internal static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx buffer);
     }
 }

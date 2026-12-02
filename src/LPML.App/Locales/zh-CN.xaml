@@ -1090,6 +1090,7 @@
     <sys:String x:Key="String.Download.LoaderInlineHint">选「原版」则只装游戏本体；选其他加载器会先装本体再装加载器，并自动建好实例。</sys:String>
     <sys:String x:Key="String.Msg.Download.InstallingLoader">正在安装 {0}…</sys:String>
     <sys:String x:Key="String.Task.Title">任务</sys:String>
+    <sys:String x:Key="String.Task.Subtitle">下载与安装任务都在这里，进度实时更新</sys:String>
     <sys:String x:Key="String.Task.Running">任务（{0} 个进行中）</sys:String>
     <sys:String x:Key="String.Task.Pause">暂停</sys:String>
     <sys:String x:Key="String.Task.Resume">继续</sys:String>
@@ -1281,8 +1282,8 @@
     <sys:String x:Key="String.Help.Subtitle">按分类浏览内置文档</sys:String>
     <sys:String x:Key="String.Help.Nav">文档</sys:String>
     <sys:String x:Key="String.Help.OpenExternal">用外部程序打开</sys:String>
-    <sys:String x:Key="String.Help.OpenFolder">打开所在文件夹</sys:String>
-    <sys:String x:Key="String.Help.NotFound">没找到使用说明文档（docs\LPML使用说明.md）</sys:String>
+    <sys:String x:Key="String.Help.OpenExternalFailed">用外部程序打开失败：</sys:String>
+    <sys:String x:Key="String.Help.NotFound">没找到内置文档</sys:String>
     <sys:String x:Key="String.About.FullName">Let's Play Minecraft Launcher</sys:String>
     <sys:String x:Key="String.Help.Back">← 返回</sys:String>
     <sys:String x:Key="String.Help.Parsing">正在解析文档…</sys:String>
@@ -1416,9 +1417,9 @@
     <sys:String x:Key="String.Agreement.Subtitle">第一次使用 LPML 前，请完整阅读以下条款。点击「同意并继续」表示你已阅读并接受全部内容；不同意请退出并删除本软件。</sys:String>
     <sys:String x:Key="String.Agreement.Accept">同意并继续</sys:String>
     <sys:String x:Key="String.Agreement.Decline">不同意并退出</sys:String>
-    <sys:String x:Key="String.Agreement.Version">协议版本 1 · 完整文本见 DISCLAIMER.md</sys:String>
+    <sys:String x:Key="String.Agreement.Version">协议版本 1 · 完整文本见内置文档</sys:String>
     <sys:String x:Key="String.Agreement.FallbackTitle">协议文件未能加载</sys:String>
-    <sys:String x:Key="String.Agreement.FallbackBody">程序目录下的协议文件缺失。使用本软件即表示你已阅读并接受随发布提供的 DISCLAIMER.md 中的全部条款；若不同意，请退出并删除本软件。</sys:String>
+    <sys:String x:Key="String.Agreement.FallbackBody">内置协议文本缺失。使用本软件即表示你已阅读并接受随程序附带的完整免责声明；若不同意，请退出并删除本软件。</sys:String>
     <sys:String x:Key="String.Agreement.AcceptedLog">用户已接受用户协议（版本 {0}）</sys:String>
     <sys:String x:Key="String.Agreement.DeclinedLog">用户未接受用户协议，启动器退出</sys:String>
 
@@ -1426,7 +1427,7 @@
     <sys:String x:Key="String.Cli.Agreement.Title">首次使用 · 用户协议与免责声明</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Intro">命令行模式第一次使用同样需要完整阅读并同意以下条款；不同意将无法继续。</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Missing">协议文件未能加载，以下为兜底说明：</sys:String>
-    <sys:String x:Key="String.Cli.Agreement.FullText">完整文本：{0}</sys:String>
+    <sys:String x:Key="String.Cli.Agreement.FullText">完整免责声明可用 doc disclaimer 查看</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Prompt">已阅读并同意请输入：是 / 我同意 / 同意 / yes；输入其他内容将自动退出命令行：</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Accepted">已记录你的同意（协议版本 {0}）。</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Declined">未同意用户协议，命令行已退出。</sys:String>
@@ -1473,14 +1474,14 @@
     <sys:String x:Key="String.Cli.CmdConfigUnknown">不支持的设置项：{0}（用 config show 查看可设置的键）</sys:String>
     <sys:String x:Key="String.Cli.CmdPaths">程序目录：{0}&#x0A;游戏目录：{1}&#x0A;配置目录：{2}&#x0A;日志目录：{3}&#x0A;文档目录：{4}&#x0A;配置文件：{5}</sys:String>
     <sys:String x:Key="String.Cli.CmdDocMissing">文档不存在：{0}</sys:String>
-    <sys:String x:Key="String.Cli.CmdDocMore">（共 {0} 行，仅显示前 60 行；完整文件：{1}）</sys:String>
+    <sys:String x:Key="String.Cli.CmdDocMore">（共 {0} 行，仅显示前 60 行；完整内容可在文档页用外部程序打开）</sys:String>
     <sys:String x:Key="String.Cli.CmdLogTail">最近的启动器日志（{0}）：</sys:String>
     <sys:String x:Key="String.Cli.CmdStatusLauncher">实例 {0} · 账户 {1} · Java {2} · 下载任务 {3} · 当前实例 {4} · 当前账户 {5}</sys:String>
     <sys:String x:Key="String.Cli.CmdGamesLine">运行中：{0} · PID {1}</sys:String>
     <sys:String x:Key="String.Cli.CmdMpStatus">联机组件：{0} · 上次房间 {1} · 模式 {2}</sys:String>
     <sys:String x:Key="String.Cli.CmdAgreementReplay">用户协议（版本 {0}）：</sys:String>
-    <sys:String x:Key="String.Cli.CmdDisclaimer">完整免责声明：{0}</sys:String>
-    <sys:String x:Key="String.Cli.CmdAbout">LPML 0.0.002-1 · 界面语言 {0}&#x0A;第三方、非官方 Minecraft Java 版启动器，与 Mojang / Microsoft 无关联。&#x0A;源代码、界面文案与文档主要由 AI 辅助生成，按「现状」提供，风险自担。&#x0A;协议版本 {1} · 完整免责声明见 DISCLAIMER.md&#x0A;GPL-3.0-or-later · 版权与署名见 NOTICE · 本软件不提供任何担保</sys:String>
+    <sys:String x:Key="String.Cli.CmdDisclaimer">完整免责声明（前 60 行）：</sys:String>
+    <sys:String x:Key="String.Cli.CmdAbout">LPML 0.0.002-1 · 界面语言 {0}&#x0A;第三方、非官方 Minecraft Java 版启动器，与 Mojang / Microsoft 无关联。&#x0A;源代码、界面文案与文档主要由 AI 辅助生成，按「现状」提供，风险自担。&#x0A;协议版本 {1} · 完整免责声明可用 doc disclaimer 查看&#x0A;GPL-3.0-or-later · 版权与署名可用「查看许可与声明」阅读 · 本软件不提供任何担保</sys:String>
     <sys:String x:Key="String.Multi.Copyright">Terracotta | 陶瓦联机 © Burning_TNT 及贡献者 · AGPL-3.0-or-later（含例外条款）；基于 EasyTier。本启动器通过本地 HTTP API 与未经修改的官方程序交互。</sys:String>
     <sys:String x:Key="String.Multi.HmclCompat">邀请码与 HMCL / PCL CE / FCL 使用同一套 U/XXXX-XXXX-XXXX-XXXX 码制，可以直接互连。</sys:String>
     <sys:String x:Key="String.Multi.HmclNotice">能否连通取决于对方启动器的版本与网络环境，本启动器不保证联机成功率。</sys:String>
@@ -1527,7 +1528,7 @@
     <sys:String x:Key="String.Multi.ChecksumWarning">邀请码校验位看起来不对，仍会尝试加入，请确认没有抄错。</sys:String>
     <!-- About: GPL Appropriate Legal Notices -->
     <sys:String x:Key="String.About.LegalTitle">许可与法律通知</sys:String>
-    <sys:String x:Key="String.About.LegalBody">本软件依 GNU GPL-3.0-or-later 授权，按「现状」提供，不提供任何担保。&#x0A;版权与贡献者署名集中写在程序目录下的 NOTICE 文件，完整许可文本见 LICENSE。&#x0A;你可以自由复制、修改与分发；分发时须保留这些声明并以同一许可提供对应源码。</sys:String>
+    <sys:String x:Key="String.About.LegalBody">本软件依 GNU GPL-3.0-or-later 授权，按「现状」提供，不提供任何担保。&#x0A;版权与贡献者署名及完整许可文本已内嵌在程序中，点下方按钮即可阅读。&#x0A;你可以自由复制、修改与分发；分发时须保留这些声明并以同一许可提供对应源码。</sys:String>
     <sys:String x:Key="String.About.ViewLicense">查看 LICENSE 与 NOTICE</sys:String>
     <!-- 文件夹页 / 补全文件任务卡 -->
     <sys:String x:Key="String.Nav.Folders">文件夹</sys:String>
@@ -1664,4 +1665,31 @@
     <sys:String x:Key="String.Update.NoUpdate">当前已是最新版本。</sys:String>
     <sys:String x:Key="String.Update.DisabledHint">在线更新已在设置里关闭。</sys:String>
     <sys:String x:Key="String.Update.CheckFailed">检查更新失败：{0}</sys:String>
+
+    <!-- Avalonia 版专用：界面已移植、功能仍在迁移中的提示 -->
+    <sys:String x:Key="String.Avalonia.StageHint">Avalonia 版正在迁移：界面与主题已可用，启动流程尚未接入。</sys:String>
+    <sys:String x:Key="String.Avalonia.CardCount">共 {0} 个实例</sys:String>
+    <sys:String x:Key="String.Avalonia.NoInstanceHint">还没有实例。到「下载中心」安装游戏后，实例会自动出现在这里。</sys:String>
+    <sys:String x:Key="String.Avalonia.Appearance">外观</sys:String>
+    <sys:String x:Key="String.Avalonia.Theme.System">跟随系统</sys:String>
+    <sys:String x:Key="String.Avalonia.Theme.Light">亮色</sys:String>
+    <sys:String x:Key="String.Avalonia.Theme.Dark">暗色</sys:String>
+    <sys:String x:Key="String.Avalonia.About">关于</sys:String>
+    <sys:String x:Key="String.Avalonia.ParityNote">WPF 与 Avalonia 共用同一套 Core 与语言包，功能按同一进度推进。</sys:String>
+    <sys:String x:Key="String.Avalonia.Download.Search">搜索版本号…</sys:String>
+    <sys:String x:Key="String.Avalonia.Download.SelectHint">选中一个版本查看详情。安装流程尚未接入 Avalonia，请暂时在 WPF 版安装。</sys:String>
+    <sys:String x:Key="String.Avalonia.Download.Released">发布于 {0}</sys:String>
+    <sys:String x:Key="String.Avalonia.ConfirmDelete">确定删除「{0}」吗？此操作不可撤销。</sys:String>
+    <sys:String x:Key="String.Avalonia.NewFolderName">文件夹名称</sys:String>
+    <sys:String x:Key="String.Avalonia.GenerateCode">生成邀请码</sys:String>
+    <sys:String x:Key="String.Avalonia.LaunchOk">已启动游戏（PID {0}）</sys:String>
+    <sys:String x:Key="String.Avalonia.IntegrityOk">版本文件完整，没有缺失</sys:String>
+    <sys:String x:Key="String.Avalonia.QuickInstall">快速安装原版</sys:String>
+    <sys:String x:Key="String.Avalonia.InstallingVersion">正在安装 {0}…</sys:String>
+    <sys:String x:Key="String.Avalonia.InstallDone">已安装并创建实例：{0}</sys:String>
+    <sys:String x:Key="String.Avalonia.Mirror">默认下载源</sys:String>
+    <sys:String x:Key="String.Avalonia.Concurrent">同时下载文件数</sys:String>
+    <sys:String x:Key="String.Avalonia.AutoFastest">启动时自动测速选最快源</sys:String>
+    <sys:String x:Key="String.Avalonia.SettingsSaved">设置已保存</sys:String>
+    <sys:String x:Key="String.Avalonia.InstanceSettingsHint">修改实例名称、内存与隔离设置；留空的项会继承全局配置。</sys:String>
 </ResourceDictionary>

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -13,7 +13,7 @@
     <RootNamespace>LPML.App</RootNamespace>
     <AssemblyName>LPML</AssemblyName>
     <Product>LPML Launcher</Product>
-    <Version>0.0.002-1</Version>
+    <Version>0.1.01</Version>
     <ApplicationIcon>Assets\lpml.ico</ApplicationIcon>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
@@ -34,16 +34,12 @@
     <ProjectReference Include="..\LPML.Core\LPML.Core.csproj" />
   </ItemGroup>
 
-  <!-- 内置文档（分中英两份，按界面语言自动选择） -->
-  <ItemGroup>
-    <None Include="..\..\docs\zh-CN\**\*.md" Link="docs\zh-CN\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\docs\en-US\**\*.md" Link="docs\en-US\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <!-- 完整免责声明：协议正文与文档里都指向程序目录下的这个文件 -->
-    <None Include="..\..\DISCLAIMER.md" Link="DISCLAIMER.md" CopyToOutputDirectory="PreserveNewest" />
-    <!-- GPL 第 4 条：分发二进制时必须随附许可证文本与版权声明 -->
-    <None Include="..\..\LICENSE" Link="LICENSE" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\NOTICE" Link="NOTICE" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
+  <!--
+    文档、免责声明与 GPL 许可文本都由 tools/embed_docs.py 生成到
+    Data/EmbeddedDocuments.cs，编译时进程序集，不再 CopyToOutputDirectory。
+    这样单文件发布不会因为「附带非代码文件」失败；许可全文仍可通过
+    「关于 → 查看 LICENSE 与 NOTICE」在程序内阅读，GPL 第 4 条的署名要求不丢。
+  -->
 
   <!-- App.xaml 改作普通 Page，由 Program.Main 决定是否创建 Application（GUI / 命令行） -->
   <ItemGroup>

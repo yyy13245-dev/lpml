@@ -1,5 +1,4 @@
 using System.IO;
-using System.Reflection;
 using System.Text;
 using LPML.App.Guard;
 using LPML.App.Services;
@@ -149,11 +148,10 @@ public static class Program
             var p = Environment.ProcessPath;
             if (!string.IsNullOrEmpty(p) && File.Exists(p)) return p;
 
-            var loc = Assembly.GetEntryAssembly()?.Location;
-            if (string.IsNullOrEmpty(loc)) return "";
-            if (loc.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                loc = Path.ChangeExtension(loc, ".exe");
-            return File.Exists(loc) ? loc : "";
+            // 单文件发布里 Assembly.Location 恒为空（IL3000），
+            // 直接从程序目录拼平台对应的可执行文件名。
+            var fallback = Path.Combine(AppContext.BaseDirectory, PlatformInfo.ExecutableFileName);
+            return File.Exists(fallback) ? fallback : "";
         }
         catch { return ""; }
     }

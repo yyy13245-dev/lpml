@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.PlayPage">
+
+    <ScrollViewer>
+        <StackPanel Margin="24" Spacing="18">
+
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="{loc:Tr String.Play.Title}" />
+                <TextBlock Classes="muted" Text="{loc:Tr String.Play.Subtitle}" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,320" ColumnSpacing="16">
+
+                <!-- 主卡片：实例 / 账户 / 内存 / 启动 -->
+                <Border Grid.Column="0" Classes="card" Padding="20">
+                    <StackPanel Spacing="16">
+
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="caption" Text="{loc:Tr String.Instance.Title}" />
+                                <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch"
+                                          SelectionChanged="InstanceCombo_OnSelectionChanged">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <TextBlock Classes="caption" Text="{loc:Tr String.Play.Account}" />
+                                <ComboBox x:Name="AccountCombo" HorizontalAlignment="Stretch"
+                                          SelectionChanged="AccountCombo_OnSelectionChanged">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding DisplayName, Mode=OneWay}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock x:Name="InstanceMeta" Classes="muted" />
+
+                        <Border Height="1" Background="{DynamicResource Brush.Border}" />
+
+                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
+                              ColumnSpacing="12" RowSpacing="6">
+                            <TextBlock Classes="caption" Text="{loc:Tr String.Play.Account}" />
+                            <TextBlock Grid.Column="1" Classes="caption" Text="{loc:Tr String.Play.Memory}" />
+                            <TextBlock Grid.Row="1" x:Name="AccountText" Classes="h2" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="MemoryText" Classes="h2" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                            <Button x:Name="LaunchButton" Classes="primary"
+                                    Content="{loc:Tr String.Play.Launch}" Click="OnLaunchClick" />
+                            <TextBlock x:Name="LaunchHint" Classes="caption" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                    </StackPanel>
+                </Border>
+
+                <!-- 右侧信息卡 -->
+                <StackPanel Grid.Column="1" Spacing="12">
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="h2" Text="{loc:Tr String.Play.Runtime}" />
+                            <TextBlock x:Name="JavaText" Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="h2" Text="{loc:Tr String.Play.GameDir}" />
+                            <TextBlock x:Name="DirText" Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="h2" Text="{loc:Tr String.Play.Mirror}" />
+                            <TextBlock x:Name="MirrorText" Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+            </Grid>
+
+            <!-- 快捷操作：这里顺便验证卡片的悬停 / 按下反馈 -->
+            <StackPanel Spacing="10">
+                <TextBlock Classes="h2" Text="{loc:Tr String.Play.QuickActions}" />
+                <WrapPanel Orientation="Horizontal">
+                    <Border Classes="card" Width="186" Margin="0,0,12,12"
+                            PointerPressed="OnCardPressed" PointerReleased="OnCardReleased"
+                            PointerExited="OnCardPointerExited" Tapped="OnOpenGameDir">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="📁" />
+                            <TextBlock Text="{loc:Tr String.Play.OpenGameDir}" Classes="muted" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card" Width="186" Margin="0,0,12,12"
+                            PointerPressed="OnCardPressed" PointerReleased="OnCardReleased"
+                            PointerExited="OnCardPointerExited" Tapped="OnOpenModsDir">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="🧰" />
+                            <TextBlock Text="{loc:Tr String.Play.OpenModsDir}" Classes="muted" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card" Width="186" Margin="0,0,12,12"
+                            PointerPressed="OnCardPressed" PointerReleased="OnCardReleased"
+                            PointerExited="OnCardPointerExited" Tapped="OnCheckIntegrity">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="✅" />
+                            <TextBlock Text="{loc:Tr String.Play.CheckIntegrity}" Classes="muted" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card" Width="186" Margin="0,0,12,12"
+                            PointerPressed="OnCardPressed" PointerReleased="OnCardReleased"
+                            PointerExited="OnCardPointerExited" Tapped="OnViewCommand">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="⌨" />
+                            <TextBlock Text="{loc:Tr String.Play.ViewCommand}" Classes="muted" />
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

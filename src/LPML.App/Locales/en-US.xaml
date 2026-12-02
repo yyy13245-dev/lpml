@@ -1090,6 +1090,7 @@ See LPML\logs\lpml.log</sys:String>
     <sys:String x:Key="String.Download.LoaderInlineHint">Choose Vanilla to install only the game; other loaders install the game first, then the loader.</sys:String>
     <sys:String x:Key="String.Msg.Download.InstallingLoader">Installing {0}…</sys:String>
     <sys:String x:Key="String.Task.Title">Tasks</sys:String>
+    <sys:String x:Key="String.Task.Subtitle">Downloads and installs, with live progress</sys:String>
     <sys:String x:Key="String.Task.Running">Tasks ({0} running)</sys:String>
     <sys:String x:Key="String.Task.Pause">Pause</sys:String>
     <sys:String x:Key="String.Task.Resume">Resume</sys:String>
@@ -1281,8 +1282,8 @@ See LPML\logs\lpml.log</sys:String>
     <sys:String x:Key="String.Help.Subtitle">Browse built-in documents by category</sys:String>
     <sys:String x:Key="String.Help.Nav">Documents</sys:String>
     <sys:String x:Key="String.Help.OpenExternal">Open externally</sys:String>
-    <sys:String x:Key="String.Help.OpenFolder">Open folder</sys:String>
-    <sys:String x:Key="String.Help.NotFound">User guide document not found (docs\LPML使用说明.md)</sys:String>
+    <sys:String x:Key="String.Help.OpenExternalFailed">Could not open externally: </sys:String>
+    <sys:String x:Key="String.Help.NotFound">Built-in document not found</sys:String>
     <sys:String x:Key="String.About.FullName">Let's Play Minecraft Launcher</sys:String>
     <sys:String x:Key="String.Help.Back">← Back</sys:String>
     <sys:String x:Key="String.Help.Parsing">Parsing document…</sys:String>
@@ -1416,9 +1417,9 @@ See LPML\logs\lpml.log</sys:String>
     <sys:String x:Key="String.Agreement.Subtitle">Before your first run, please read the terms below in full. Clicking "Agree and Continue" means you have read and accepted them; otherwise exit and delete the software.</sys:String>
     <sys:String x:Key="String.Agreement.Accept">Agree and Continue</sys:String>
     <sys:String x:Key="String.Agreement.Decline">Decline and Exit</sys:String>
-    <sys:String x:Key="String.Agreement.Version">Agreement version 1 · Full text in DISCLAIMER.md</sys:String>
+    <sys:String x:Key="String.Agreement.Version">Agreement version 1 · Full text in the built-in documents</sys:String>
     <sys:String x:Key="String.Agreement.FallbackTitle">Agreement file unavailable</sys:String>
-    <sys:String x:Key="String.Agreement.FallbackBody">The agreement file is missing from the program folder. Using this software means you have read and accepted all terms in DISCLAIMER.md shipped with the release; if you do not agree, exit and delete the software.</sys:String>
+    <sys:String x:Key="String.Agreement.FallbackBody">The built-in agreement text is missing. Using this software means you have read and accepted the full disclaimer shipped inside the program; if you do not agree, exit and delete the software.</sys:String>
     <sys:String x:Key="String.Agreement.AcceptedLog">User accepted the agreement (version {0})</sys:String>
     <sys:String x:Key="String.Agreement.DeclinedLog">User declined the agreement; launcher exits</sys:String>
 
@@ -1426,7 +1427,7 @@ See LPML\logs\lpml.log</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Title">First Run · User Agreement and Disclaimer</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Intro">The first command-line run also requires reading and accepting the terms below.</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Missing">The agreement file could not be loaded; fallback text follows:</sys:String>
-    <sys:String x:Key="String.Cli.Agreement.FullText">Full text: {0}</sys:String>
+    <sys:String x:Key="String.Cli.Agreement.FullText">Full disclaimer: run doc disclaimer</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Prompt">Type 是 / 我同意 / 同意 / yes to accept (case-insensitive). Any other input closes the CLI:</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Accepted">Agreement accepted (version {0}).</sys:String>
     <sys:String x:Key="String.Cli.Agreement.Declined">Agreement not accepted. The CLI will now close.</sys:String>
@@ -1473,14 +1474,14 @@ See LPML\logs\lpml.log</sys:String>
     <sys:String x:Key="String.Cli.CmdConfigUnknown">Unknown setting: {0} (use config show for the list)</sys:String>
     <sys:String x:Key="String.Cli.CmdPaths">Program folder: {0}&#x0A;Game folder: {1}&#x0A;Config folder: {2}&#x0A;Log folder: {3}&#x0A;Docs folder: {4}&#x0A;Settings file: {5}</sys:String>
     <sys:String x:Key="String.Cli.CmdDocMissing">Document not found: {0}</sys:String>
-    <sys:String x:Key="String.Cli.CmdDocMore">({0} lines; showing the first 60. Full file: {1})</sys:String>
+    <sys:String x:Key="String.Cli.CmdDocMore">({0} lines; showing the first 60. Open the document externally for the full text)</sys:String>
     <sys:String x:Key="String.Cli.CmdLogTail">Recent launcher log ({0}):</sys:String>
     <sys:String x:Key="String.Cli.CmdStatusLauncher">Instances {0} · accounts {1} · Java {2} · download tasks {3} · current instance {4} · current account {5}</sys:String>
     <sys:String x:Key="String.Cli.CmdGamesLine">Running: {0} · PID {1}</sys:String>
     <sys:String x:Key="String.Cli.CmdMpStatus">Multiplayer core: {0} · last room {1} · mode {2}</sys:String>
     <sys:String x:Key="String.Cli.CmdAgreementReplay">User agreement (version {0}):</sys:String>
-    <sys:String x:Key="String.Cli.CmdDisclaimer">Full disclaimer: {0}</sys:String>
-    <sys:String x:Key="String.Cli.CmdAbout">LPML 0.0.002-1 · language {0}&#x0A;A third-party, unofficial Minecraft Java Edition launcher, not affiliated with Mojang or Microsoft.&#x0A;Source, UI text and docs are mostly AI-assisted, provided "as is"; use at your own risk.&#x0A;Agreement version {1} · full disclaimer in DISCLAIMER.md&#x0A;GPL-3.0-or-later · copyright &amp; attribution in NOTICE · provided with ABSOLUTELY NO WARRANTY</sys:String>
+    <sys:String x:Key="String.Cli.CmdDisclaimer">Full disclaimer (first 60 lines):</sys:String>
+    <sys:String x:Key="String.Cli.CmdAbout">LPML 0.0.002-1 · language {0}&#x0A;A third-party, unofficial Minecraft Java Edition launcher, not affiliated with Mojang or Microsoft.&#x0A;Source, UI text and docs are mostly AI-assisted, provided "as is"; use at your own risk.&#x0A;Agreement version {1} · full disclaimer: run doc disclaimer&#x0A;GPL-3.0-or-later · copyright &amp; attribution available in View license &amp; notice · provided with ABSOLUTELY NO WARRANTY</sys:String>
     <sys:String x:Key="String.Multi.Copyright">Terracotta © Burning_TNT and contributors · AGPL-3.0-or-later (with exception); built on EasyTier. LPML talks to the unmodified official binary over its local HTTP API.</sys:String>
     <sys:String x:Key="String.Multi.HmclCompat">Invitation codes use the same U/XXXX-XXXX-XXXX-XXXX format as HMCL / PCL CE / FCL, so they can join each other directly.</sys:String>
     <sys:String x:Key="String.Multi.HmclNotice">Connectivity depends on the other launcher's version and network conditions; a successful connection is not guaranteed.</sys:String>
@@ -1527,7 +1528,7 @@ See LPML\logs\lpml.log</sys:String>
     <sys:String x:Key="String.Multi.ChecksumWarning">The code checksum looks wrong; the join will still be attempted, please double-check it.</sys:String>
     <!-- About: GPL Appropriate Legal Notices -->
     <sys:String x:Key="String.About.LegalTitle">Licence &amp; legal notices</sys:String>
-    <sys:String x:Key="String.About.LegalBody">This software is licensed under GNU GPL-3.0-or-later and provided "as is", with ABSOLUTELY NO WARRANTY.&#x0A;Copyright and contributor attributions are collected in the NOTICE file in the program folder; the full licence text is in LICENSE.&#x0A;You may copy, modify and redistribute it, provided these notices are preserved and the corresponding source is offered under the same licence.</sys:String>
+    <sys:String x:Key="String.About.LegalBody">This software is licensed under GNU GPL-3.0-or-later and provided "as is", with ABSOLUTELY NO WARRANTY.&#x0A;Copyright attributions and the full licence text are embedded in the program; use the button below to read them.&#x0A;You may copy, modify and redistribute it, provided these notices are preserved and the corresponding source is offered under the same licence.</sys:String>
     <sys:String x:Key="String.About.ViewLicense">View LICENSE &amp; NOTICE</sys:String>
     <!-- Folder page / repair task card -->
     <sys:String x:Key="String.Nav.Folders">Folders</sys:String>
@@ -1664,4 +1665,31 @@ See LPML\logs\lpml.log</sys:String>
     <sys:String x:Key="String.Update.NoUpdate">You are already on the latest version.</sys:String>
     <sys:String x:Key="String.Update.DisabledHint">Online updates are turned off in settings.</sys:String>
     <sys:String x:Key="String.Update.CheckFailed">Could not check for updates: {0}</sys:String>
+
+    <!-- Avalonia-only: UI ported, features still migrating -->
+    <sys:String x:Key="String.Avalonia.StageHint">Avalonia build is in progress: UI and theming work; launching is not wired up yet.</sys:String>
+    <sys:String x:Key="String.Avalonia.CardCount">{0} instances</sys:String>
+    <sys:String x:Key="String.Avalonia.NoInstanceHint">No instances yet. Install a game from Download Center and it will appear here.</sys:String>
+    <sys:String x:Key="String.Avalonia.Appearance">Appearance</sys:String>
+    <sys:String x:Key="String.Avalonia.Theme.System">Follow system</sys:String>
+    <sys:String x:Key="String.Avalonia.Theme.Light">Light</sys:String>
+    <sys:String x:Key="String.Avalonia.Theme.Dark">Dark</sys:String>
+    <sys:String x:Key="String.Avalonia.About">About</sys:String>
+    <sys:String x:Key="String.Avalonia.ParityNote">WPF and Avalonia share the same Core and locale files; features move forward together.</sys:String>
+    <sys:String x:Key="String.Avalonia.Download.Search">Search version…</sys:String>
+    <sys:String x:Key="String.Avalonia.Download.SelectHint">Select a version to see details. Installation is not wired up in Avalonia yet — please install from the WPF build for now.</sys:String>
+    <sys:String x:Key="String.Avalonia.Download.Released">Released {0}</sys:String>
+    <sys:String x:Key="String.Avalonia.ConfirmDelete">Delete "{0}"? This cannot be undone.</sys:String>
+    <sys:String x:Key="String.Avalonia.NewFolderName">Folder name</sys:String>
+    <sys:String x:Key="String.Avalonia.GenerateCode">Generate code</sys:String>
+    <sys:String x:Key="String.Avalonia.LaunchOk">Game started (PID {0})</sys:String>
+    <sys:String x:Key="String.Avalonia.IntegrityOk">Version files are complete, nothing missing</sys:String>
+    <sys:String x:Key="String.Avalonia.QuickInstall">Quick install vanilla</sys:String>
+    <sys:String x:Key="String.Avalonia.InstallingVersion">Installing {0}…</sys:String>
+    <sys:String x:Key="String.Avalonia.InstallDone">Installed and created instance: {0}</sys:String>
+    <sys:String x:Key="String.Avalonia.Mirror">Default download source</sys:String>
+    <sys:String x:Key="String.Avalonia.Concurrent">Concurrent file downloads</sys:String>
+    <sys:String x:Key="String.Avalonia.AutoFastest">Auto-pick fastest source at startup</sys:String>
+    <sys:String x:Key="String.Avalonia.SettingsSaved">Settings saved</sys:String>
+    <sys:String x:Key="String.Avalonia.InstanceSettingsHint">Edit instance name, memory and isolation; empty fields inherit global settings.</sys:String>
 </ResourceDictionary>

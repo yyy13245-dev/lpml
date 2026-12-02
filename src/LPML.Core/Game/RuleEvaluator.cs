@@ -23,8 +23,10 @@ public static class RuleEvaluator
     private static bool MatchOs(OsCondition? os)
     {
         if (os is null) return true;
+        // 不能写死 "windows"：Linux 上 lwjgl 等库的规则带 os.name=linux，
+        // 写死会让这些条目全部判为不允许，classpath 直接缺件。
         if (!string.IsNullOrEmpty(os.Name) &&
-            !string.Equals(os.Name, "windows", StringComparison.OrdinalIgnoreCase)) return false;
+            !string.Equals(os.Name, MavenHelper.CurrentOsName(), StringComparison.OrdinalIgnoreCase)) return false;
         if (!string.IsNullOrEmpty(os.Arch) &&
             !string.Equals(os.Arch, RuntimeInformation.ProcessArchitecture.ToString(), StringComparison.OrdinalIgnoreCase)) return false;
         if (!string.IsNullOrEmpty(os.Version))

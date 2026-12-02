@@ -111,12 +111,17 @@ Prefix a literal `*` or `` ` `` with a backslash: `\*`.
 
 ## Where Documents Live
 
-Document files live in the launcher's `docs` folder, split into `zh-CN` and `en-US`
-subfolders. To read the raw file or open it in an editor such as Typora, use
-"Open Containing Folder" at the top right of any document page.
+In the source repository, documents live in `docs/zh-CN/` and `docs/en-US/`. After editing,
+run `python tools/embed_docs.py`; the text is generated into `Data/EmbeddedDocuments.cs`.
+Released builds **no longer ship separate .md files** — the text is compiled into the
+assembly, so single-file publishing has no stray non-code files to deal with.
 
-Documents follow the language you picked for the interface; if a translation is missing,
-the other language is shown instead, so you never get a blank page.
+To read a document in an external editor, use "Open externally" at the top right of the
+document page: the current document is exported to the system temp folder and handed to
+the default app, leaving no files behind in the program folder.
+
+Documents follow the interface language; if a translation is missing, the other language
+is shown instead, so you never get a blank page.
 
 ---
 

@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.AccountsPage">
+
+    <Grid RowDefinitions="Auto,*" Margin="24" RowSpacing="12">
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Classes="h1" Text="{loc:Tr String.Account.Title}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Tr String.Account.Subtitle}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,1.1*" ColumnSpacing="12">
+            <Border Classes="card" Padding="0">
+                <Grid RowDefinitions="*,Auto">
+                    <ListBox x:Name="AccountList" Background="Transparent" BorderThickness="0"
+                             SelectionChanged="AccountList_OnSelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="card" Padding="12" Margin="6,4">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource Brush.AccentSoft}">
+                                            <TextBlock Text="👤" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="3">
+                                            <TextBlock Classes="h2" Text="{Binding UserName, Mode=OneWay}" />
+                                            <TextBlock Classes="caption" Text="{Binding TypeText, Mode=OneWay}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Button Grid.Row="1" Classes="base" Margin="12" HorizontalAlignment="Stretch"
+                            Content="{loc:Tr String.Account.AddOffline}" Click="AddOffline_OnClick" />
+                </Grid>
+            </Border>
+
+            <Border Classes="card" Padding="18">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Text="{loc:Tr String.Account.OfflineTitle}" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Tr String.Account.OfflineHint}" />
+                    <TextBlock Classes="caption" x:Name="DetailText" TextWrapping="Wrap" />
+                    <TextBlock Classes="caption" x:Name="StorageText" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                        <Button Classes="base" Content="{loc:Tr String.Account.SetCurrent}" Click="SetCurrent_OnClick" />
+                        <Button Classes="base" Content="{loc:Tr String.Account.Delete}" Click="Delete_OnClick" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

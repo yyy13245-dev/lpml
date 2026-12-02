@@ -59,7 +59,9 @@ public sealed class ModpackImporter
             {
                 if (string.IsNullOrEmpty(file.Path)) continue;
                 var destination = Path.GetFullPath(Path.Combine(targetDirectory, file.Path.Replace('\\', '/')));
-                if (!destination.StartsWith(Path.GetFullPath(targetDirectory), StringComparison.OrdinalIgnoreCase)) continue;
+                // 统一走 IsSafePath：直接 StartsWith(目录) 少了分隔符，
+                // 目标目录是 "...\pack" 时 "...\pack-evil\x" 也能通过，等于没防住
+                if (!IsSafePath(targetDirectory, destination)) continue;
 
                 if (file.Env?.TryGetValue("client", out var support) == true &&
                     string.Equals(support, "unsupported", StringComparison.OrdinalIgnoreCase)) continue;

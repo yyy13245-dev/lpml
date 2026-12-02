@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.HelpPage">
+
+    <Grid RowDefinitions="Auto,*" Margin="24" RowSpacing="12">
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Classes="h1" Text="{loc:Tr String.Help.Title}" />
+            <TextBlock Classes="muted" Text="{loc:Tr String.Help.Subtitle}" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Classes="card" Padding="0" ClipToBounds="True">
+            <ListBox x:Name="DocList" Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Classes="card" Padding="14,12" Margin="6,4">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border Classes="accent-bar" Width="4" VerticalAlignment="Stretch" />
+                                <StackPanel Grid.Column="1" Spacing="3">
+                                    <TextBlock Classes="h2" Text="{Binding Name, Mode=OneWay}" />
+                                    <TextBlock Classes="caption" Text="{Binding SizeText, Mode=OneWay}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </Grid>
+</UserControl>

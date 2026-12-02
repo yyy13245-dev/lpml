@@ -1,3 +1,4 @@
+using LPML.App.Windows;
 using LPML.Core;
 using System.Diagnostics;
 using System.Windows;
@@ -26,19 +27,13 @@ public partial class AboutPage : UserControl, IRefreshablePage
 
     private void OpenRoot_OnClick(object sender, RoutedEventArgs e)
     {
-        Process.Start(new ProcessStartInfo("explorer.exe", Context.Paths.RootDirectory) { UseShellExecute = true });
+        Core.Utils.ShellHelper.OpenDirectory(Context.Paths.RootDirectory);
     }
 
+    /// <summary>许可文本已内嵌进 C#，直接用内置窗口查看，不再找磁盘上的 LICENSE/NOTICE。</summary>
     private void ViewLicense_OnClick(object sender, RoutedEventArgs e)
     {
-        var license = System.IO.Path.Combine(Context.Paths.RootDirectory, "LICENSE");
-        if (System.IO.File.Exists(license))
-        {
-            Process.Start(new ProcessStartInfo(license) { UseShellExecute = true });
-        }
-        else
-        {
-            Process.Start(new ProcessStartInfo("explorer.exe", Context.Paths.RootDirectory) { UseShellExecute = true });
-        }
+        var window = new LicenseWindow { Owner = Window.GetWindow(this) };
+        window.ShowDialog();
     }
 }

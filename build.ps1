@@ -1,4 +1,4 @@
-# LPML 构建脚本：常规多文件发布（不做任何目录整理，.NET 默认布局）
+# LPML 构建脚本：WPF 与 Avalonia 两套界面并行，用 -Ui 选择
 $ErrorActionPreference = "Stop"
 
 param(
@@ -6,24 +6,52 @@ param(
     [string]$Configuration = "Release",
 
     # 目标机没装 .NET 10 运行时时改为 $true
-    [bool]$SelfContained = $false
+    [bool]$SelfContained = $false,
+
+    # 选哪套界面：wpf（默认）/ avalonia / both
+    [ValidateSet("wpf", "avalonia", "both")]
+    [string]$Ui = "wpf",
+
+    # 目标平台；在 Linux 上编 Avalonia 时改成 linux-x64
+    [string]$Runtime = "win-x64"
 )
 
-$project = "src\LPML.App\LPML.App.csproj"
-$output  = "publish\$($Configuration.ToLower())"
+$all = @(
+    @{
+        Name    = "WPF"
+        Project = "src\LPML.App\LPML.App.csproj"
+        Output  = "publish\$($Configuration.ToLower())"
+    },
+    @{
+        Name    = "Avalonia"
+        Project = "src\LPML.App.Avalonia\LPML.App.Avalonia.csproj"
+        Output  = "publish\$($Configuration.ToLower())-avalonia"
+    }
+)
 
-Write-Host "清理旧产物…" -ForegroundColor Cyan
-if (Test-Path $output) { Remove-Item $output -Recurse -Force }
+$targets = switch ($Ui) {
+    "wpf" { $all[0] }
+    "avalonia" { $all[1] }
+    default { $all }
+}
 
-Write-Host "发布 LPML（$Configuration / win-x64 / 多文件）…" -ForegroundColor Cyan
-dotnet publish $project `
-  -c $Configuration `
-  -r win-x64 `
-  --self-contained $SelfContained `
-  -o $output
+foreach ($target in $targets) {
+    Write-Host ""
+    Write-Host "发布 $($target.Name)（$Configuration / $Runtime / self-contained=$SelfContained）…" -ForegroundColor Cyan
 
-if ($LASTEXITCODE -ne 0) { throw "发布失败" }
+    if (Test-Path $target.Output) { Remove-Item $target.Output -Recurse -Force }
+
+    dotnet publish $target.Project `
+        -c $Configuration `
+        -r $Runtime `
+        --self-contained $SelfContained `
+        -o $target.Output
+
+    if ($LASTEXITCODE -ne 0) { throw "发布失败：$($target.Name)" }
+
+    Write-Host "完成：$($target.Output)" -ForegroundColor Green
+}
 
 Write-Host ""
-Write-Host "完成：$output\LPML.exe" -ForegroundColor Green
 Write-Host "首次运行后会在根目录生成：.minecraft\（游戏数据）与 LPML\（配置 / 缓存 / 日志 / 实例）。" -ForegroundColor Green
+Write-Host "Avalonia 版第一次编译需要还原 Avalonia 包（约 40MB），会写 C:\Users\<你>\.nuget 缓存。" -ForegroundColor DarkGray

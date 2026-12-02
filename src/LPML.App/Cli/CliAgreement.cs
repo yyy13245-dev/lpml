@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using LPML.App.Data;
 using LPML.App.Services;
 using LPML.App.Windows;
 using LPML.Core;
@@ -48,7 +49,7 @@ public static class CliAgreement
         }
 
         Console.WriteLine(new string('=', 60));
-        Console.WriteLine(Lang.F("String.Cli.Agreement.FullText", DisclaimerPath(context)));
+        Console.WriteLine(Lang.T("String.Cli.Agreement.FullText"));
         Console.WriteLine(Lang.T("String.Cli.Agreement.Prompt"));
 
         // 输入被重定向（管道 / 无人值守）时没法交互，按「未同意」处理并退出，
@@ -93,48 +94,13 @@ public static class CliAgreement
                || s.Equals("yes", StringComparison.OrdinalIgnoreCase);
     }
 
-    // ── 文档定位（doc / agreement 命令也用这一套） ──────────
+    // ── 文档读取（doc / agreement 命令也用这一套） ──────────
 
-    /// <summary>按界面语言找 docs 下的 Markdown；当前语言缺失时回退另一种语言。</summary>
-    public static string? FindMarkdownPath(LauncherContext context, string fileName)
-    {
-        var language = context.Settings.Language == LauncherLanguage.English ? "en-US" : "zh-CN";
-        var other = language == "en-US" ? "zh-CN" : "en-US";
-
-        var roots = new List<string>();
-        try { roots.Add(context.Paths.DocsDirectory); } catch (Exception) { }
-        roots.Add(Path.Combine(AppContext.BaseDirectory, "docs"));
-        try { roots.Add(Path.Combine(context.Paths.AppDirectory, "docs")); } catch (Exception) { }
-
-        foreach (var folder in new[] { language, other })
-        {
-            foreach (var root in roots)
-            {
-                try
-                {
-                    var full = Path.Combine(root, folder, fileName);
-                    if (File.Exists(full)) return full;
-                }
-                catch (Exception) { /* 换下一个候选 */ }
-            }
-        }
-        return null;
-    }
-
+    /// <summary>按界面语言取内嵌 Markdown；当前语言缺失时回退另一种语言。</summary>
     public static string? FindMarkdown(LauncherContext context, string fileName)
     {
-        var path = FindMarkdownPath(context, fileName);
-        if (path is null) return null;
-        try { return File.ReadAllText(path); }
-        catch (Exception) { return null; }
-    }
-
-    public static string DisclaimerPath(LauncherContext context)
-    {
-        var p = Path.Combine(AppContext.BaseDirectory, "DISCLAIMER.md");
-        if (File.Exists(p)) return p;
-        try { return Path.Combine(context.Paths.RootDirectory, "DISCLAIMER.md"); }
-        catch (Exception) { return p; }
+        var language = context.Settings.Language == LauncherLanguage.English ? "en-US" : "zh-CN";
+        return EmbeddedDocuments.GetWithFallback(language, fileName);
     }
 
     /// <summary>Markdown → 纯文本：去掉标题/引用/粗体/代码标记与链接语法，保留换行。</summary>

@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.ModDownloadPage">
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="24" RowSpacing="12">
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Classes="h1" Text="{loc:Tr String.ModDownload.Title}" />
+            <TextBlock Classes="muted" Text="{loc:Tr String.ModDownload.Subtitle}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBox x:Name="SearchBox" PlaceholderText="{loc:Tr String.ModDownload.Search}" />
+            <Button Grid.Column="1" Classes="primary" Content="{loc:Tr String.ModDownload.Search}" Click="Search_OnClick" />
+        </Grid>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,*,260" ColumnSpacing="12">
+
+            <!-- 左：搜索结果 -->
+            <Border Classes="card" Padding="0" ClipToBounds="True">
+                <Grid RowDefinitions="*,Auto">
+                    <ListBox x:Name="ResultList" Background="Transparent" BorderThickness="0"
+                             SelectionChanged="ResultList_OnSelectionChanged"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="card" Padding="12" Margin="6,4">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Classes="h2" Text="{Binding Title, Mode=OneWay}" />
+                                        <TextBlock Classes="muted" Text="{Binding Description, Mode=OneWay}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="caption" Text="{Binding SummaryText, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="1" x:Name="StatusText" Classes="caption" Margin="14,10"
+                               Text="{loc:Tr String.ModDownload.Searching}" />
+                </Grid>
+            </Border>
+
+            <!-- 中：选中模组的可用版本 -->
+            <Border Grid.Column="1" Classes="card" Padding="0" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <TextBlock Classes="h2" Margin="14,12" Text="{loc:Tr String.ModDownload.Version}" />
+                    <ListBox Grid.Row="1" x:Name="VersionList" Background="Transparent" BorderThickness="0"
+                             SelectionChanged="VersionList_OnSelectionChanged"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="card" Padding="12" Margin="6,4">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Classes="h2" Text="{Binding Name, Mode=OneWay}" />
+                                        <TextBlock Classes="caption" Text="{Binding DetailText, Mode=OneWay}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="2" x:Name="VersionHint" Classes="caption" Margin="14,10"
+                               Text="{loc:Tr String.ModDownload.VersionHint}" />
+                </Grid>
+            </Border>
+
+            <!-- 右：安装目标 + 下载 -->
+            <Border Grid.Column="2" Classes="card" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Text="{loc:Tr String.ModDownload.Instance}" />
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Tr String.ModDownload.InstanceHint}" />
+                    <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch"
+                              SelectionChanged="InstanceCombo_OnSelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name, Mode=OneWay}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Tr String.ModDownload.MatchInstance}" />
+                    <Button Classes="primary" HorizontalAlignment="Stretch"
+                            Content="{loc:Tr String.ModDownload.Download}" Click="Download_OnClick" />
+                    <TextBlock x:Name="InstallHint" Classes="caption" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+        </Grid>
+    </Grid>
+</UserControl>

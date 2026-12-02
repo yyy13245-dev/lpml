@@ -1,4 +1,4 @@
-﻿# LPML — Let's Play Minecraft Launcher
+# LPML — Let's Play Minecraft Launcher
 
 A Minecraft Java Edition launcher built with **.NET 10 + WPF**: a clean interface with features tucked
 into a hierarchical menu, customisation on par with PCL / HMCL, multi-threaded segmented downloads with
@@ -15,6 +15,8 @@ size-adaptive concurrency, and switchable download sources across
 
 > **LPML = Let's Play Minecraft Launcher**
 > Portable: nothing is written to the system drive, the registry, or AppData — copy the folder to a USB drive and go.
+
+**Current version**: 0.1.01
 
 **Repository**: <https://github.com/yyy13245-dev/lpml>
 
@@ -127,11 +129,12 @@ A progress window that **closes only once the game reaches the main menu**:
 | ④ Starting | Shows the last few MC log lines |
 | ⑤ Closing | Closes on main-menu output (`Reloading ResourceManager`, `OpenAL initialized`, `Done`, ...) |
 
-**Only one game at a time**: while the game is running, both the floating bottom-right button and the
-launch button on the Play page become **⏹ Close game** — one click ends the game process (including
-child processes). Any other launch entry point then shows "Game is running" instead of starting a
-second process. If the launcher is closed and reopened while the game is still running, it detects
-that game and keeps the same state. Closing it yourself is not reported as a crash.
+**Multiple games in parallel**: you can run several games at once. While any instance is running, the
+floating bottom-right button reads **⏹ End game**; clicking it opens a panel listing every running
+instance (name + PID). Pick one and choose **End selected** to end only that process (including its
+child processes) — the others keep running. If the launcher is closed and reopened while games are
+still running, it detects them and keeps them in that panel. Ending a game yourself is not reported
+as a crash.
 
 ### Instances & Isolation
 Isolation data lives in **`.minecraft\instances\<id>\`**, so copying `.minecraft` moves everything.
@@ -245,7 +248,7 @@ src/
    ├─ Locales/           # Language packs: zh-CN.xaml / en-US.xaml (1530 entries each)
    ├─ Views/             # 19 pages (incl. task center, version install, modpack install, mod download, docs)
    ├─ Windows/ Utils/ Services/ Themes/ Styles/ Helpers/ Controls/
-docs/                    # Built-in documents (zh-CN / en-US)
+docs/                    # Built-in document sources; embedded into C# at build time
 tools/static_check.py    # Static checker
 ```
 
@@ -293,7 +296,7 @@ This licence covers LPML only. It does **not** cover the Minecraft client, mods,
 - You assume all risks of downloading, installing and launching the game, mods and modpacks, signing in, making network requests and reading or writing files. Back up your worlds and configs yourself.
 - To the maximum extent permitted by law, maintainers and contributors are not liable for any direct or indirect loss. Nothing here excludes rights that applicable law does not permit to be waived.
 
-On first launch the *User Agreement and Disclaimer* (`docs/<language>/agreement.md`) is displayed and must be accepted before use: click **Agree and Continue** in the GUI, or type `是` / `我同意` / `同意` / `yes` in the CLI. It can be re-read at any time from the **Documents** page, or with the `agreement` command in the CLI.
+On first launch the *User Agreement and Disclaimer* (source: `docs/<language>/agreement.md`, embedded in the program) is displayed and must be accepted before use: click **Agree and Continue** in the GUI, or type `是` / `我同意` / `同意` / `yes` in the CLI. It can be re-read at any time from the **Documents** page, or with the `agreement` command in the CLI.
 
 ---
 

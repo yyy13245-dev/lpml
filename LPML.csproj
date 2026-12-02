@@ -1,0 +1,56 @@
+<Project DefaultTargets="Build">
+  <!--
+    LPML 统一构建入口：用 dotnet 命令的参数选择编译哪套 UI，不再依赖 build.ps1。
+
+      dotnet build   LPML.csproj -p:Ui=wpf
+      dotnet build   LPML.csproj -p:Ui=avalonia
+      dotnet build   LPML.csproj -p:Ui=both
+      dotnet publish LPML.csproj -p:Ui=avalonia -p:Runtime=linux-x64
+
+    Ui            wpf（默认）/ avalonia / both
+    Configuration Release（默认）/ Debug
+    Runtime       win-x64（默认）；Linux 用 linux-x64
+    SelfContained false（默认）
+
+    发布目录沿用原来的布局：publish\release、publish\release-avalonia。
+  -->
+  <PropertyGroup>
+    <Ui Condition="'$(Ui)' == ''">wpf</Ui>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Runtime Condition="'$(Runtime)' == ''">win-x64</Runtime>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <ConfigSuffix Condition="'$(Configuration)' == 'Debug'">debug</ConfigSuffix>
+    <ConfigSuffix Condition="'$(Configuration)' != 'Debug'">release</ConfigSuffix>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(Ui)' == 'wpf' Or '$(Ui)' == 'both'">
+    <UiProject Include="src/LPML.App/LPML.App.csproj">
+      <OutName>$(ConfigSuffix)</OutName>
+    </UiProject>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Ui)' == 'avalonia' Or '$(Ui)' == 'both'">
+    <UiProject Include="src/LPML.App.Avalonia/LPML.App.Avalonia.csproj">
+      <OutName>$(ConfigSuffix)-avalonia</OutName>
+    </UiProject>
+  </ItemGroup>
+
+  <!-- dotnet build/publish 都会隐式先跑 Restore，这里转发给被选中的工程。
+       Restore 传 RID 是为了让 project.assets.json 含目标平台（publish 要用）；
+       但 Build 不能传 RID —— WPF 传了会让 XAML 临时项目与主工程并发写同一个
+       refint\LPML.dll，触发 CS2012 文件占用。 -->
+  <Target Name="Restore" Outputs="%(UiProject.Identity)">
+    <MSBuild Projects="%(UiProject.Identity)" Targets="Restore"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(Runtime)" />
+  </Target>
+
+  <Target Name="Build" Outputs="%(UiProject.Identity)">
+    <MSBuild Projects="%(UiProject.Identity)" Targets="Build"
+             Properties="Configuration=$(Configuration)" />
+  </Target>
+
+  <Target Name="Publish" Outputs="%(UiProject.Identity)">
+    <MSBuild Projects="%(UiProject.Identity)" Targets="Publish"
+             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(Runtime);SelfContained=$(SelfContained);PublishDir=$(MSBuildProjectDirectory)/publish/%(UiProject.OutName)/" />
+  </Target>
+</Project>

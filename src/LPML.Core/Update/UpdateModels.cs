@@ -61,7 +61,7 @@ public sealed class UpdateStageInfo
     public int Pid { get; set; }
     public int Num { get; set; }
     public string Id { get; set; } = "";
-    public string Exe { get; set; } = "LPML.exe";
+    public string Exe { get; set; } = PlatformInfo.ExecutableFileName;
 }
 
 /// <summary>一次成功的下载 + 解压：暂存目录、新程序目录、可执行文件名。</summary>
@@ -69,7 +69,7 @@ public sealed class UpdateStagePackage
 {
     public string StageDirectory { get; set; } = "";
     public string SourceDirectory { get; set; } = "";
-    public string ExecutableName { get; set; } = "LPML.exe";
+    public string ExecutableName { get; set; } = PlatformInfo.ExecutableFileName;
 }
 
 public sealed class UpdateException : Exception

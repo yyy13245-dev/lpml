@@ -82,10 +82,9 @@ public partial class InstancesPage : UserControl, IRefreshablePage
     {
         if (Current is null) return;
         var path = Context.Instances.InstanceDirectory(Current);
-        Core.Utils.FileHelper.EnsureDirectory(path);
         try
         {
-            Process.Start(new ProcessStartInfo("explorer.exe", path) { UseShellExecute = true });
+            Core.Utils.ShellHelper.OpenDirectory(path);
         }
         catch (System.ComponentModel.Win32Exception ex)
         {

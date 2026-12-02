@@ -121,9 +121,7 @@ public partial class ModsPage : UserControl, IRefreshablePage
     private void OpenDir_OnClick(object sender, RoutedEventArgs e)
     {
         if (InstanceCombo.SelectedItem is not GameInstance instance) return;
-        var path = Context.ModsDirectoryFor(instance);
-        Core.Utils.FileHelper.EnsureDirectory(path);
-        Process.Start(new ProcessStartInfo("explorer.exe", path) { UseShellExecute = true });
+        Core.Utils.ShellHelper.OpenDirectory(Context.ModsDirectoryFor(instance));
     }
 
     // ── 多选 ───────────────────────────────────────────────

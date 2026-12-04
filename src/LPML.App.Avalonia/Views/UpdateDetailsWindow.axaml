@@ -1,0 +1,43 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LPML.App.Avalonia.Localization"
+        x:Class="LPML.App.Avalonia.Views.UpdateDetailsWindow"
+        Title="LPML" Width="760" Height="660" MinWidth="600" MinHeight="460"
+        WindowStartupLocation="CenterOwner" CanResize="True"
+        Background="{DynamicResource Brush.Window}">
+
+    <Grid Margin="26,22" RowDefinitions="Auto,Auto,*,Auto">
+
+        <!-- 标题 + 语言切换 -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="📄" FontSize="18" VerticalAlignment="Center" Margin="0,0,10,0"
+                           Foreground="{DynamicResource Brush.Accent}"/>
+                <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <Border Grid.Column="1" Padding="3" CornerRadius="10" VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.CardHover}">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <Button x:Name="LangZhButton" Classes="base" Padding="12,4" FontSize="12"
+                            Content="中文" Click="LangZh_OnClick"/>
+                    <Button x:Name="LangEnButton" Classes="base" Padding="12,4" FontSize="12"
+                            Content="English" Click="LangEn_OnClick"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <TextBlock x:Name="HintText" Grid.Row="1" FontSize="11.5" TextWrapping="Wrap"
+                   Margin="0,8,0,12" Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+
+        <Border Grid.Row="2" Classes="card" Padding="18,12">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="DocHost"/>
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button x:Name="CloseButton" Classes="primary" Padding="22,8" Click="Close_OnClick"/>
+        </StackPanel>
+    </Grid>
+</Window>

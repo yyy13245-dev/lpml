@@ -2,64 +2,406 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.InstanceSettingsPage">
+    <Grid ColumnDefinitions="208,*">
 
-    <ScrollViewer>
-        <StackPanel Margin="24" Spacing="14">
+        <!-- ══════════ 侧边栏 ══════════ -->
+        <Border Grid.Column="0" Background="{DynamicResource Brush.Card}"
+                BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,1,0">
+            <Grid RowDefinitions="Auto,*,Auto">
 
-            <StackPanel Spacing="4">
-                <TextBlock Classes="h1" Text="{loc:Tr String.InstanceSettings.Title}" />
-                <TextBlock Classes="muted" Text="{loc:Tr String.Avalonia.InstanceSettingsHint}" />
-            </StackPanel>
-
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.Instance.Title}" />
-                    <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch"
-                              SelectionChanged="InstanceCombo_OnSelectionChanged">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Name, Mode=OneWay}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                <StackPanel Grid.Row="0" Margin="16,18,16,12">
+                    <TextBlock Text="{loc:Tr String.InstanceSettings.Title}" FontWeight="SemiBold" FontSize="14"/>
+                    <TextBlock x:Name="SidebarInstanceName" Text="—" FontSize="11"
+                               Foreground="{DynamicResource Brush.ForegroundMuted}" Margin="0,3,0,0"
+                               TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
-            </Border>
 
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.InstanceSettings.SectionOverview}" />
-                    <TextBlock Classes="caption" Text="{loc:Tr String.InstanceSettings.Name}" />
-                    <TextBox x:Name="NameBox" />
-                    <TextBlock Classes="caption" Text="{loc:Tr String.InstanceSettings.Notes}" />
-                    <TextBox x:Name="NotesBox" AcceptsReturn="True" Height="70" />
-                    <TextBlock Classes="caption" Text="{loc:Tr String.InstanceSettings.Version}" />
-                    <TextBlock x:Name="VersionText" Classes="muted" />
+                <ListBox Grid.Row="1" x:Name="SectionList" Background="Transparent"
+                         BorderThickness="0" Margin="8,0,8,0" SelectedIndex="0">
+                    <ListBoxItem Tag="overview" Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🏠" FontSize="14" Margin="0,0,10,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.SectionOverview}" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="game" Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🎮" FontSize="14" Margin="0,0,10,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.SectionGame}" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="quick" Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⚡" FontSize="14" Margin="0,0,10,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.SectionQuick}" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="mods" Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🧰" FontSize="14" Margin="0,0,10,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.SectionMods}" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="isolation" Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🗂" FontSize="14" Margin="0,0,10,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.SectionIsolation}" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="advanced" Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🛠" FontSize="14" Margin="0,0,10,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.SectionAdvanced}" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="diagnostics" Padding="12,9">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🩺" FontSize="14" Margin="0,0,10,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.SectionDiag}" FontSize="13"/>
+                        </StackPanel>
+                    </ListBoxItem>
+                </ListBox>
+
+                <StackPanel Grid.Row="2" Margin="12,8,12,14" Spacing="7">
+                    <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0,0,0,3"/>
+                    <Button Classes="base" Padding="12,8" Click="OpenGameDir_OnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="📁" FontSize="13" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.OpenGameDir}" FontSize="12.5"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="base" Padding="12,8" Click="OpenInstanceDir_OnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🗃" FontSize="13" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.OpenInstanceDir}" FontSize="12.5"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="DebugLaunchButton" Classes="primary" Padding="12,9" Click="LaunchDebug_OnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🐛" FontSize="13" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.DebugLaunch}" FontSize="12.5"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="base" Padding="12,8" Click="LaunchNormal_OnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="▶" FontSize="13" Margin="0,0,8,0"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.NormalLaunch}" FontSize="12.5"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock x:Name="PrivacyHint" Text="" Classes="caption"
+                               TextWrapping="Wrap" FontSize="10.5"/>
                 </StackPanel>
-            </Border>
+            </Grid>
+        </Border>
 
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.InstanceSettings.GameTitle}" />
-                    <CheckBox x:Name="AutoMemoryCheck" Content="{loc:Tr String.InstanceSettings.AutoMemory}" />
-                    <TextBlock Classes="caption" Text="{loc:Tr String.InstanceSettings.MaxMemory}" />
-                    <TextBox x:Name="MaxMemoryBox" />
-                    <TextBlock Classes="caption" Text="{loc:Tr String.InstanceSettings.MinMemory}" />
-                    <TextBox x:Name="MinMemoryBox" />
-                </StackPanel>
-            </Border>
+        <!-- ══════════ 内容区 ══════════ -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="22,18,22,22">
+            <StackPanel Spacing="14">
 
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.InstanceSettings.SectionIsolation}" />
-                    <CheckBox x:Name="IsolatedCheck" Content="{loc:Tr String.InstanceSettings.EnableIsolation}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
-                        <Button Classes="primary" Content="{loc:Tr String.Main.Save}" Click="Save_OnClick" />
-                        <Button Classes="base" Content="{loc:Tr String.InstanceSettings.OpenInstanceDir}" Click="OpenDir_OnClick" />
+                <Border x:Name="NoInstanceNotice" Classes="card" IsVisible="False">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="ℹ" FontSize="15" Margin="0,0,10,0" Foreground="{DynamicResource Brush.Accent}"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text="{loc:Tr String.InstanceSettings.NoInstanceTitle}"
+                                       FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.NoInstanceHint}"
+                                   Classes="caption" TextWrapping="Wrap" Margin="0,8,0,12"/>
+                        <Button Classes="primary" Content="{loc:Tr String.InstanceSettings.GoDownload}"
+                                Padding="18,8" HorizontalAlignment="Left" Click="GoDownload_OnClick"/>
                     </StackPanel>
-                    <TextBlock x:Name="HintText" Classes="caption" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
+                </Border>
 
-        </StackPanel>
-    </ScrollViewer>
+                <!-- ── 概览 ── -->
+                <Border x:Name="PaneOverview" Classes="card">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.Overview2}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,14"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.Name}" Classes="caption" Margin="0,0,0,6"/>
+                        <TextBox x:Name="NameBox" LostFocus="Setting_OnChanged"/>
+
+                        <Grid ColumnDefinitions="*,*" Margin="0,14,0,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                <TextBlock Text="{loc:Tr String.InstanceSettings.Version}" Classes="caption" Margin="0,0,0,6"/>
+                                <TextBox x:Name="VersionBox" IsReadOnly="True"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                <TextBlock Text="{loc:Tr String.InstanceSettings.Loader}" Classes="caption" Margin="0,0,0,6"/>
+                                <TextBox x:Name="LoaderBox" IsReadOnly="True"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.Notes}" Classes="caption" Margin="0,14,0,6"/>
+                        <TextBox x:Name="NotesBox" Height="60" TextWrapping="Wrap" AcceptsReturn="True"
+                                 LostFocus="Setting_OnChanged"/>
+
+                        <Border Margin="0,16,0,0" Padding="14" CornerRadius="8"
+                                Background="{DynamicResource Brush.CardHover}">
+                            <Grid ColumnDefinitions="*,*,*">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{loc:Tr String.InstanceSettings.PlayCount}" Classes="caption"/>
+                                    <TextBlock x:Name="PlayCountText" Text="0" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{loc:Tr String.InstanceSettings.TotalTime}" Classes="caption"/>
+                                    <TextBlock x:Name="PlayTimeText" Text="0 分钟" FontSize="17" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="{loc:Tr String.InstanceSettings.LastPlayed}" Classes="caption"/>
+                                    <TextBlock x:Name="LastPlayedText" Text="—" FontSize="13" Margin="0,5,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 游戏设置 ── -->
+                <Border x:Name="PaneGame" Classes="card" IsVisible="False">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.GameTitle}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,4"/>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.InheritHint}" Classes="caption" Margin="0,0,0,14"/>
+
+                        <CheckBox x:Name="OverrideJavaCheck" Content="{loc:Tr String.InstanceSettings.OverrideJava}"/>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+                            <TextBox Grid.Column="0" x:Name="JavaBox" LostFocus="Setting_OnChanged"/>
+                            <Button Grid.Column="1" Classes="base" Content="{loc:Tr String.InstanceSettings.Browse}"
+                                    Margin="10,0,0,0" Padding="14,7" Click="PickJava_OnClick"/>
+                        </Grid>
+
+                        <CheckBox x:Name="AutoMemoryCheck" Content="{loc:Tr String.InstanceSettings.AutoMemory}" Margin="0,18,0,0"/>
+                        <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                <TextBlock Text="{loc:Tr String.InstanceSettings.MinMemory}" Classes="caption" Margin="0,0,0,6"/>
+                                <TextBox x:Name="MinMemoryBox" LostFocus="Setting_OnChanged"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                <TextBlock Text="{loc:Tr String.InstanceSettings.MaxMemory}" Classes="caption" Margin="0,0,0,6"/>
+                                <TextBox x:Name="MaxMemoryBox" LostFocus="Setting_OnChanged"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" Margin="0,16,0,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                <TextBlock Text="{loc:Tr String.InstanceSettings.Width}" Classes="caption" Margin="0,0,0,6"/>
+                                <TextBox x:Name="WidthBox" LostFocus="Setting_OnChanged"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                <TextBlock Text="{loc:Tr String.InstanceSettings.Height}" Classes="caption" Margin="0,0,0,6"/>
+                                <TextBox x:Name="HeightBox" LostFocus="Setting_OnChanged"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <CheckBox x:Name="FullscreenCheck" Content="{loc:Tr String.InstanceSettings.Fullscreen}" Margin="0,16,0,0"/>
+
+                        <CheckBox x:Name="UseCustomTitleCheck" Content="{loc:Tr String.InstanceSettings.CustomTitle}" Margin="0,16,0,0"/>
+                        <TextBox x:Name="TitleBox" Margin="0,10,0,0" LostFocus="Setting_OnChanged"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.Server}" Classes="caption" Margin="0,14,0,6"/>
+                        <TextBox x:Name="ServerBox" LostFocus="Setting_OnChanged"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.Priority}" Classes="caption" Margin="0,14,0,6"/>
+                        <ComboBox x:Name="PriorityCombo" HorizontalAlignment="Left" Width="200">
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.PriorityIdle}"/>
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.PriorityBelow}"/>
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.PriorityNormal}"/>
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.PriorityAbove}"/>
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.PriorityHigh}"/>
+                        </ComboBox>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.AfterLaunch}" Classes="caption" Margin="0,16,0,6"/>
+                        <ComboBox x:Name="AfterLaunchCombo" HorizontalAlignment="Left" Width="240">
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.AfterFollow}"/>
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.AfterKeep}"/>
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.AfterHide}"/>
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.AfterExit}"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 快捷操作 ── -->
+                <Border x:Name="PaneQuick" Classes="card" IsVisible="False">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.SectionQuick}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,4"/>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.QuickHint}" Classes="caption"
+                                   TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.QuickFolders}" Classes="caption" Margin="0,0,0,8"/>
+                        <WrapPanel>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.OpenGameDir}" Padding="16,8" Click="OpenGameDir_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.OpenModsDir}" Margin="10,0,0,0" Padding="16,8" Click="OpenModsDir_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.OpenSavesDir}" Margin="10,0,0,0" Padding="16,8" Click="OpenSavesDir_OnClick"/>
+                        </WrapPanel>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.QuickActions}" Classes="caption" Margin="0,18,0,8"/>
+                        <WrapPanel>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.CompleteFiles}" Padding="16,8" Click="CompleteFiles_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.CheckIntegrity}" Margin="10,0,0,0" Padding="16,8" Click="CheckIntegrity_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.CopyCommand}" Margin="10,0,0,0" Padding="16,8" Click="CopyCommand_OnClick"/>
+                        </WrapPanel>
+
+                        <Border Margin="0,18,0,0" Padding="14" CornerRadius="8" Background="{DynamicResource Brush.CardHover}">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Tr String.InstanceSettings.QuickLaunch}" Classes="caption"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Spacing="10">
+                                    <Button Classes="primary" Content="{loc:Tr String.InstanceSettings.LaunchNormal}" Padding="18,9" Click="QuickLaunchNormal_OnClick"/>
+                                    <Button Classes="base" Content="{loc:Tr String.InstanceSettings.LaunchDebug}" Padding="18,9" Click="QuickLaunchDebug_OnClick"/>
+                                </StackPanel>
+                                <TextBlock x:Name="QuickLaunchStatus" Text="" Classes="caption" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 模组管理 ── -->
+                <Border x:Name="PaneMods" Classes="card" IsVisible="False">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.ModsTitle}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,10"/>
+                        <TextBlock x:Name="ModSummaryText" Text="" Classes="caption" Margin="0,0,0,12"/>
+
+                        <ListBox x:Name="ModList" MaxHeight="330" Background="Transparent">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=OneWay}"
+                                                  VerticalAlignment="Center" Margin="0,0,10,0"
+                                                  Click="ToggleMod_OnClick"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13"/>
+                                            <TextBlock FontSize="11" Foreground="{DynamicResource Brush.ForegroundSecondary}">
+                                                <Run Text="{Binding Loader}"/>
+                                                <Run Text=" · "/>
+                                                <Run Text="{Binding Version}"/>
+                                                <Run Text=" · "/>
+                                                <Run Text="{Binding SizeText}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding FileName}" FontSize="10"
+                                                   Foreground="{DynamicResource Brush.ForegroundMuted}"
+                                                   VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <WrapPanel Margin="0,14,0,0">
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.Refresh}" Padding="16,8" Click="RefreshMods_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.AddMod}" Margin="8,0,0,0" Padding="16,8" Click="AddMods_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.OpenDir}" Margin="8,0,0,0" Padding="16,8" Click="OpenModsDir_OnClick"/>
+                            <Button Classes="primary" Content="{loc:Tr String.Mod.DownloadMods}" Margin="8,0,0,0" Padding="16,8" Click="DownloadMods_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.Delete}" Margin="8,0,0,0" Padding="16,8" Click="DeleteMod_OnClick"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 版本隔离 ── -->
+                <Border x:Name="PaneIsolation" Classes="card" IsVisible="False">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.IsolationTitle}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,4"/>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.IsolationHint}" Classes="caption"
+                                   TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                        <CheckBox x:Name="IsolationCheck" Content="{loc:Tr String.InstanceSettings.EnableIsolation}"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.IsolationMode}" Classes="caption" Margin="0,14,0,6"/>
+                        <ComboBox x:Name="IsolationModeCombo">
+                            <ComboBoxItem Content="{loc:Tr String.InstanceSettings.IsolationModeFollow}" Tag="Follow"/>
+                            <ComboBoxItem Content="{loc:Tr String.Settings.IsolationUserData}" Tag="UserData"/>
+                            <ComboBoxItem Content="{loc:Tr String.Settings.IsolationFull}" Tag="Full"/>
+                        </ComboBox>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.IsolationModeHint}" Classes="caption"
+                                   TextWrapping="Wrap" Margin="0,4,0,0" FontSize="10.5"/>
+                        <Button Classes="base" Margin="0,10,0,0" Padding="16,8" HorizontalAlignment="Left"
+                                Content="{loc:Tr String.InstanceSettings.MigrateIsolation}" Click="MigrateIsolation_OnClick"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.ShareHint}" Classes="caption"
+                                   TextWrapping="Wrap" Margin="0,18,0,10"/>
+                        <CheckBox x:Name="ShareModsCheck" Content="{loc:Tr String.InstanceSettings.ShareMods}"/>
+                        <CheckBox x:Name="ShareSavesCheck" Content="{loc:Tr String.InstanceSettings.ShareSaves}" Margin="0,10,0,0"/>
+                        <CheckBox x:Name="ShareConfigCheck" Content="{loc:Tr String.InstanceSettings.ShareConfig}" Margin="0,10,0,0"/>
+                        <CheckBox x:Name="ShareResourcePacksCheck" Content="{loc:Tr String.InstanceSettings.ShareResourcePacks}" Margin="0,10,0,0"/>
+                        <CheckBox x:Name="ShareShaderPacksCheck" Content="{loc:Tr String.InstanceSettings.ShareShaderPacks}" Margin="0,10,0,0"/>
+
+                        <Border Margin="0,18,0,0" Padding="14" CornerRadius="8" Background="{DynamicResource Brush.CardHover}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="{loc:Tr String.InstanceSettings.WorkingDir}" Classes="caption"/>
+                                    <TextBlock x:Name="WorkingDirText" Text="—" FontSize="12" Margin="0,4,0,0"
+                                               TextWrapping="Wrap" FontFamily="Consolas, Menlo, monospace"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="base" Content="{loc:Tr String.InstanceSettings.Open}"
+                                        Margin="12,0,0,0" Padding="14,7" Click="OpenGameDir_OnClick"/>
+                            </Grid>
+                        </Border>
+                        <Button Classes="base" Content="{loc:Tr String.InstanceSettings.ApplyIsolation}" Margin="0,12,0,0"
+                                Padding="16,8" HorizontalAlignment="Left" Click="ApplyIsolation_OnClick"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 高级参数 ── -->
+                <Border x:Name="PaneAdvanced" Classes="card" IsVisible="False">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.AdvancedTitle}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,4"/>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.AdvancedHint}" Classes="caption"
+                                   TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.JvmArgs}" Classes="caption" Margin="0,0,0,6"/>
+                        <TextBox x:Name="JvmArgsBox" Height="70" TextWrapping="Wrap" AcceptsReturn="True" LostFocus="Setting_OnChanged"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.GameArgs}" Classes="caption" Margin="0,14,0,6"/>
+                        <TextBox x:Name="GameArgsBox" Height="60" TextWrapping="Wrap" AcceptsReturn="True" LostFocus="Setting_OnChanged"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.EnvVars}" Classes="caption" Margin="0,14,0,6"/>
+                        <TextBox x:Name="EnvBox" Height="70" TextWrapping="Wrap" AcceptsReturn="True" LostFocus="Setting_OnChanged"/>
+
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.PreLaunch}" Classes="caption" Margin="0,14,0,6"/>
+                        <TextBox x:Name="PreLaunchBox" Height="46" TextWrapping="Wrap" AcceptsReturn="True" LostFocus="Setting_OnChanged"/>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.PreLaunchHint}" Classes="caption"
+                                   Margin="0,6,0,0" TextWrapping="Wrap" FontSize="11"/>
+
+                        <CheckBox x:Name="IsolatedNativesCheck" Content="{loc:Tr String.InstanceSettings.IsolatedNatives}" Margin="0,16,0,0"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.ViewCommand}" Padding="16,8" Click="ViewCommand_OnClick"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ── 诊断与文件 ── -->
+                <Border x:Name="PaneDiagnostics" Classes="card" IsVisible="False">
+                    <StackPanel>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.DiagTitle}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,4"/>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.CompleteHint}" Classes="caption"
+                                   TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button Classes="primary" Content="{loc:Tr String.InstanceSettings.CompleteFiles}" Padding="18,9" Click="CompleteFiles_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.CheckIntegrity}" Padding="16,9" Click="CheckIntegrity_OnClick"/>
+                        </StackPanel>
+
+                        <TextBlock x:Name="VerifyStatusText" Text="" Classes="caption"
+                                   TextWrapping="Wrap" Margin="0,12,0,0"/>
+
+                        <Border Margin="0,18,0,0" Padding="14" CornerRadius="8" Background="{DynamicResource Brush.CardHover}">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Tr String.InstanceSettings.LastLaunch}" Classes="caption"/>
+                                <TextBlock x:Name="LastLaunchText" Text="—" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <WrapPanel Margin="0,16,0,0">
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.OpenLogDir}" Padding="16,8" Click="OpenLogDir_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.OpenCrashDir}" Margin="10,0,0,0" Padding="16,8" Click="OpenCrashDir_OnClick"/>
+                            <Button Classes="base" Content="{loc:Tr String.InstanceSettings.OpenLauncherLog}" Margin="10,0,0,0" Padding="16,8" Click="OpenLauncherLog_OnClick"/>
+                        </WrapPanel>
+
+                        <CheckBox x:Name="InstanceLogMonitorCheck" Content="{loc:Tr String.InstanceSettings.MonitorLog}" Margin="0,18,0,0"/>
+                        <TextBlock Text="{loc:Tr String.InstanceSettings.MonitorGlobalHint}" Classes="caption"
+                                   TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

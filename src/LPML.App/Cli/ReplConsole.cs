@@ -153,7 +153,7 @@ public sealed class ReplConsole
     {
         int width, height;
         try { width = Console.WindowWidth; height = Console.WindowHeight; }
-        catch (IOException) { RenderPlain(); return; }
+        catch { RenderPlain(); return; }
 
         if (width < 20 || height < 6) return;
 
@@ -290,16 +290,16 @@ public sealed class ReplConsole
 
         bool oldTreatCtrlC;
         try { oldTreatCtrlC = Console.TreatControlCAsInput; }
-        catch (IOException) { oldTreatCtrlC = false; }
+        catch { oldTreatCtrlC = false; }
 
         if (_ansiEnabled)
         {
-            try { Console.CursorVisible = false; } catch (IOException) { }
-            try { Console.Clear(); } catch (IOException) { }
+            try { Console.CursorVisible = false; } catch { }   // Linux 终端不支持时不该把 REPL 拖崩
+            try { Console.Clear(); } catch { }
         }
 
         // 让 Ctrl+C 作为普通按键进入输入循环（当作 stop），而不是直接终止进程
-        try { Console.TreatControlCAsInput = true; } catch (IOException) { }
+        try { Console.TreatControlCAsInput = true; } catch { }
 
         Render();
 
@@ -371,9 +371,9 @@ public sealed class ReplConsole
 
         if (_ansiEnabled)
         {
-            try { Console.CursorVisible = true; } catch (IOException) { }
+            try { Console.CursorVisible = true; } catch { }
         }
-        try { Console.TreatControlCAsInput = oldTreatCtrlC; } catch (IOException) { }
+        try { Console.TreatControlCAsInput = oldTreatCtrlC; } catch { }
     }
 
     /// <summary>从外部（如游戏退出事件）结束输入循环。</summary>

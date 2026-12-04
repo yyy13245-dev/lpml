@@ -2,34 +2,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.LogPage">
+    <Grid Margin="28,20,28,28" RowDefinitions="Auto,*">
 
-    <Grid RowDefinitions="Auto,*" Margin="24" RowSpacing="12">
-
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Classes="h1" Text="{loc:Tr String.Log.Title}" />
-            <TextBlock Classes="muted" Text="{loc:Tr String.Log.Subtitle}" />
+        <StackPanel Grid.Row="0">
+            <TextBlock Classes="h1" Text="{loc:Tr String.Log.Title}"/>
+            <TextBlock Classes="muted" Text="{loc:Tr String.Log.Subtitle}" Margin="0,4,0,16"/>
+            <Border Classes="card" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Classes="base" Content="{loc:Tr String.Log.Refresh}" Padding="16,8" Click="Reload_OnClick"/>
+                    <Button Classes="base" Content="{loc:Tr String.Log.Clear}" Padding="16,8" Click="Clear_OnClick"/>
+                    <Button Classes="base" Content="{loc:Tr String.Log.Export}" Padding="16,8" Click="Export_OnClick"/>
+                    <Button Classes="base" Content="{loc:Tr String.Log.OpenDir}" Padding="16,8" Click="OpenDir_OnClick"/>
+                    <TextBlock x:Name="CountText" VerticalAlignment="Center" Margin="6,0,0,0" Classes="caption"/>
+                </StackPanel>
+            </Border>
         </StackPanel>
 
-        <!-- 与 WPF 版同一排操作：刷新 / 清空 / 导出 / 打开目录 + 条数 -->
-        <Border Grid.Row="1" Classes="card" Padding="0">
-            <Grid RowDefinitions="Auto,*">
-                <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="14,12" ColumnSpacing="12">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Classes="base" Content="{loc:Tr String.Log.Refresh}" Click="Reload_OnClick" />
-                        <Button Classes="base" Content="{loc:Tr String.Log.Clear}" Click="Clear_OnClick" />
-                        <Button Classes="base" Content="{loc:Tr String.Log.Export}" Click="Export_OnClick" />
-                        <Button Classes="base" Content="{loc:Tr String.Log.OpenDir}" Click="OpenDir_OnClick" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="1" x:Name="CountText" Classes="caption"
-                               HorizontalAlignment="Right" VerticalAlignment="Center" />
-                </Grid>
-
-                <TextBox Grid.Row="1" x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True"
-                         FontFamily="Consolas,Monospace" FontSize="12"
-                         Background="Transparent" BorderThickness="0" TextWrapping="NoWrap"
-                         ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
-            </Grid>
+        <Border Grid.Row="1" Classes="card">
+            <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True"
+                     FontFamily="Cascadia Mono,Consolas,Monospace" FontSize="12"
+                     Background="Transparent" BorderThickness="0" TextWrapping="NoWrap"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"/>
         </Border>
-
     </Grid>
 </UserControl>

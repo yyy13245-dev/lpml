@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.VersionInstallPage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,22,28,28">
+        <StackPanel Spacing="14">
+
+            <!-- 版本概览 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock x:Name="VersionTitle" Text="—" FontWeight="SemiBold" FontSize="19"/>
+                    <TextBlock x:Name="VersionMeta" Text="—" Classes="caption" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="UnstableHintText" Text="{loc:Tr String.Install.UnstableHint}"
+                               Classes="caption" TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="False"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 保存名称 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.Install.SaveName}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{loc:Tr String.Install.SaveNameHint}" Classes="caption"
+                               TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <TextBox x:Name="NameBox"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 加载器 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.Download.Loader}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{loc:Tr String.Install.LoaderHint}" Classes="caption"
+                               TextWrapping="Wrap" Margin="0,0,0,14"/>
+                    <Grid ColumnDefinitions="200,16,*">
+                        <ComboBox Grid.Column="0" x:Name="LoaderKindCombo" SelectedIndex="0">
+                            <ComboBoxItem Content="{loc:Tr String.Msg.Download.Vanilla}"/>
+                            <ComboBoxItem Content="Fabric"/>
+                            <ComboBoxItem Content="Quilt"/>
+                            <ComboBoxItem Content="Forge"/>
+                            <ComboBoxItem Content="NeoForge"/>
+                            <ComboBoxItem Content="OptiFine"/>
+                        </ComboBox>
+                        <ComboBox Grid.Column="2" x:Name="LoaderVersionCombo"/>
+                    </Grid>
+                    <TextBlock x:Name="LoaderStatusText" Text="" Classes="caption" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 实例文件夹 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.InstanceSettings.SectionFolder}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{loc:Tr String.Install.FolderHint}" Classes="caption"
+                               TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <ComboBox x:Name="FolderCombo" HorizontalAlignment="Left" MinWidth="260">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <!-- 安装 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <CheckBox x:Name="IncludeAssetsCheck" Content="{loc:Tr String.Download.DownloadAssets}" IsChecked="True"/>
+                    <CheckBox x:Name="CreateInstanceCheck" Content="{loc:Tr String.Download.CreateInstance}"
+                              IsChecked="True" Margin="0,10,0,0"/>
+
+                    <Button x:Name="InstallButton" Classes="primary" Content="{loc:Tr String.Install.Start}"
+                            Margin="0,18,0,0" HorizontalAlignment="Left" Padding="28,11" FontSize="14"
+                            Click="Install_OnClick"/>
+                    <TextBlock x:Name="StatusText" Text="" Classes="caption" Margin="0,12,0,0" TextWrapping="Wrap"/>
+
+                    <Button Classes="base" Content="{loc:Tr String.Multi.Back}" Margin="0,16,0,0"
+                            HorizontalAlignment="Left" Padding="22,9" Click="Back_OnClick"/>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

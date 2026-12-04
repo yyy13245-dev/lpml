@@ -1,10 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using LPML.App.Avalonia.Localization;
 using LPML.App.Avalonia.Services;
 using LPML.Core;
 using LPML.Core.Auth;
+using LPML.Core.Config;
+using LPML.Core.Download;
 using LPML.Core.Instances;
 using LPML.Core.Launch;
 using LPML.Core.Utils;
@@ -12,123 +15,378 @@ using LPML.Core.Utils;
 namespace LPML.App.Avalonia.Views;
 
 /// <summary>
-/// Avalonia 版开始游戏页：接 Core 的 LaunchService 真启动，
-/// 含实例/账户选择、缺文件自动修复、启动结果展示与快捷操作。
+/// Avalonia 版开始游戏页。布局与交互按 WPF 版对齐：
+/// 实例信息头（图标 / 名称 / 摘要）→ 实例与账户选择 → 一键静音 → 状态 / 进度 / 启动，
+/// 右侧是运行环境（游戏目录 / Java / 下载源），底部保留快捷操作。
+/// 真正的启动编排在 GameLaunchService 里，页面只负责状态回显。
 /// </summary>
 public partial class PlayPage : UserControl
 {
     private GameInstance? _instance;
     private Account? _account;
     private bool _launching;
+    private bool _ready;
+    private bool _sessionHooked;
+    private bool _contextHooked;
+    private bool _launcherHooked;
 
     public PlayPage()
     {
         InitializeComponent();
+        _ready = true;
         LoadFromCore();
+
+        // 页面是缓存复用的：每次挂到窗口上重新订阅，卸下时全部退订，避免重复触发或泄漏
+        AttachedToVisualTree += (_, _) =>
+        {
+            HookContext();
+            HookSession();
+            HookLauncher();
+            Reload();
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            UnhookContext();
+            UnhookSession();
+            UnhookLauncher();
+        };
+    }
+
+    private void HookContext()
+    {
+        if (_contextHooked) return;
+        var context = LauncherHost.Context;
+        if (context is null) return;
+        context.Instances.InstancesChanged += OnInstancesChanged;
+        _contextHooked = true;
+    }
+
+    private void UnhookContext()
+    {
+        if (!_contextHooked) return;
+        var context = LauncherHost.Context;
+        if (context is not null) context.Instances.InstancesChanged -= OnInstancesChanged;
+        _contextHooked = false;
+    }
+
+    private void HookLauncher()
+    {
+        if (_launcherHooked) return;
+        var launcher = LauncherHost.Launcher;
+        if (launcher is null) return;
+        launcher.StatusChanged += OnLaunchStatus;
+        _launcherHooked = true;
+    }
+
+    private void UnhookLauncher()
+    {
+        if (!_launcherHooked) return;
+        var launcher = LauncherHost.Launcher;
+        if (launcher is not null) launcher.StatusChanged -= OnLaunchStatus;
+        _launcherHooked = false;
+    }
+
+    private void OnInstancesChanged(object? sender, EventArgs e)
+    {
+        if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => OnInstancesChanged(sender, e)); return; }
+        if (_ready) Reload();
+    }
+
+    private void HookSession()
+    {
+        if (_sessionHooked || LauncherHost.Session is null) return;
+        LauncherHost.Session.RunningChanged += OnGameRunningChanged;
+        _sessionHooked = true;
+    }
+
+    private void UnhookSession()
+    {
+        if (!_sessionHooked || LauncherHost.Session is null) return;
+        LauncherHost.Session.RunningChanged -= OnGameRunningChanged;
+        _sessionHooked = false;
+    }
+
+    private void OnGameRunningChanged(object? sender, bool running)
+    {
+        if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => OnGameRunningChanged(sender, running)); return; }
+        ApplyLaunchButtonState();
+    }
+
+    /// <summary>允许多个实例同时运行，这个按钮始终用来启动，不切成「关闭游戏」。</summary>
+    private void ApplyLaunchButtonState()
+    {
+        if (LaunchButton is null) return;
+        if (_launching)
+        {
+            LaunchButton.Content = Lang.T("String.Msg.Game.Launching");
+            LaunchButton.IsEnabled = false;
+            return;
+        }
+        LaunchButton.Content = Lang.T("String.Play.Launch");
+        LaunchButton.IsEnabled = true;
     }
 
     private void LoadFromCore()
     {
         var context = LauncherHost.Context;
-        var instances = context?.Instances.Instances ?? new List<GameInstance>();
+        var instances = context?.InstancesInCurrentFolder() ?? new List<GameInstance>();
         var accounts = context?.Accounts.Accounts ?? new List<Account>();
 
         InstanceCombo.ItemsSource = instances;
         AccountCombo.ItemsSource = accounts;
 
-        var selectedId = context?.Settings.SelectedInstanceId;
-        InstanceCombo.SelectedItem = instances.FirstOrDefault(i => i.Id == selectedId) ?? instances.FirstOrDefault();
+        var selected = context?.Instances.Find(context.Settings.SelectedInstanceId) ?? instances.FirstOrDefault();
+        if (selected is not null && context is not null && !context.IsInCurrentFolder(selected))
+            selected = instances.FirstOrDefault();
+        InstanceCombo.SelectedItem = selected;
 
         var accountId = context?.Settings.SelectedAccountId;
         AccountCombo.SelectedItem = context?.Accounts.Current(accountId) ?? accounts.FirstOrDefault();
 
+        UpdateInstanceInfo();
+        UpdateRuntimeInfo();
+        UpdateMuteButtonState(selected);
+        _ = DetectJavaAsync();
+
+        if (LauncherHost.Error is not null) LaunchHint.Text = LauncherHost.Error;
+    }
+
+    /// <summary>刷新下拉项。ItemsSource 指向同一个 List 引用时不会重建，先清空再给新列表。</summary>
+    private void Reload()
+    {
+        var context = LauncherHost.Context;
+        if (context is null) return;
+
+        var keep = _instance?.Id ?? context.Settings.SelectedInstanceId;
+        var instances = context.InstancesInCurrentFolder();
+        InstanceCombo.ItemsSource = null;
+        InstanceCombo.ItemsSource = instances;
+        var selected = instances.FirstOrDefault(i => i.Id == keep) ?? instances.FirstOrDefault();
+        InstanceCombo.SelectedItem = selected;
+
+        UpdateInstanceInfo();
+        UpdateRuntimeInfo();
+        UpdateMuteButtonState(selected);
+    }
+
+    private void UpdateRuntimeInfo()
+    {
+        var context = LauncherHost.Context;
         var totalMb = SystemMemory.TotalPhysicalMb;
         MemoryText.Text = totalMb > 0 ? $"{totalMb / 1024} GB" : "—";
-        JavaText.Text = context?.Javas.Javas.FirstOrDefault()?.DisplayName ?? Lang.T("String.Msg.Play.NoJava");
         DirText.Text = context?.Paths.GameDirectory ?? "—";
         MirrorText.Text = context?.Settings.Mirror.Default switch
         {
-            LPML.Core.Config.MirrorKind.Official => Lang.T("String.Msg.Play.OfficialMirror"),
-            LPML.Core.Config.MirrorKind.FastMCMirror => Lang.T("String.Mirror.FastMCMirror"),
-            _ => "BMCLAPI"
+            MirrorKind.Official => Lang.T("String.Msg.Play.OfficialMirror"),
+            MirrorKind.BMCLAPI or MirrorKind.MCBBS => "BMCLAPI",
+            MirrorKind.FastMCMirror => Lang.T("String.Mirror.FastMCMirror"),
+            _ => Lang.T("String.Msg.Common.Unknown")
         };
+    }
 
-        if (LauncherHost.Error is not null) LaunchHint.Text = LauncherHost.Error;
+    private async Task DetectJavaAsync()
+    {
+        JavaText.Text = Lang.T("String.Msg.Play.Detecting");
+        try
+        {
+            var text = await Task.Run(() =>
+            {
+                var pool = LauncherHost.Context?.Javas.Javas;
+                var recommended = pool?.FirstOrDefault();
+                return recommended is null ? Lang.T("String.Msg.Play.NoJava") : recommended.DisplayName;
+            });
+            JavaText.Text = text;
+        }
+        catch (Exception ex)
+        {
+            JavaText.Text = Lang.T("String.Msg.Play.NoJava");
+            Log.Warn("Play", "检测 Java 失败：" + ex.Message);
+        }
+    }
+
+    private void UpdateInstanceInfo()
+    {
+        if (_instance is not null)
+        {
+            InstanceNameText.Text = _instance.Name;
+            InstanceDetailText.Text = Lang.F("String.Msg.Play.InstanceSummary",
+                _instance.VersionId, _instance.LoadersText, _instance.PlayCount);
+        }
+        else
+        {
+            InstanceNameText.Text = Lang.T("String.Msg.Play.NoInstance");
+            InstanceDetailText.Text = Lang.T("String.Msg.Play.CreateInstanceHint");
+        }
     }
 
     private void InstanceCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         // XAML 解析期间可能提前触发选中事件，此时后面的控件尚未创建
-        if (InstanceMeta is null) return;
+        if (!_ready || MuteButton is null) return;
         _instance = InstanceCombo.SelectedItem as GameInstance;
-        InstanceMeta.Text = _instance is null
-            ? Lang.T("String.Play.NoInstance")
-            : _instance.VersionId + " · " + (LauncherHost.Context?.WorkingDirectoryFor(_instance) ?? "");
+        if (_instance is not null && LauncherHost.Context is { } context)
+        {
+            context.Settings.SelectedInstanceId = _instance.Id;
+            context.Save();
+        }
+        UpdateInstanceInfo();
+        UpdateMuteButtonState(_instance);
     }
 
     private void AccountCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-        => _account = AccountCombo.SelectedItem as Account;
-
-    private async void OnLaunchClick(object? sender, RoutedEventArgs e)
     {
-        if (_launching) return;
-        var context = LauncherHost.Context;
-        if (context is null)
+        if (!_ready) return;
+        _account = AccountCombo.SelectedItem as Account;
+        if (_account is not null && LauncherHost.Context is { } context)
         {
-            LaunchHint.Text = LauncherHost.Error ?? Lang.T("String.Msg.Play.SelectInstanceFirst");
-            return;
-        }
-        if (_instance is null)
-        {
-            LaunchHint.Text = Lang.T("String.Msg.Play.SelectInstanceFirst");
-            return;
-        }
-        if (_account is null)
-        {
-            LaunchHint.Text = Lang.T("String.Msg.Play.AddAccountFirst");
-            return;
-        }
-
-        _launching = true;
-        LaunchButton.IsEnabled = false;
-        try
-        {
-            // 缺文件检测 + 自动修复（与 WPF 版同一套 Core 接口）
-            var missing = context.Launcher.FindMissingFiles(_instance.VersionId);
-            if (missing.Count > 0 && context.Settings.Launch.AutoDownloadMissingFiles)
-            {
-                LaunchHint.Text = Lang.F("String.Msg.Play.MissingFiles", missing.Count);
-                var items = await context.Launcher.BuildRepairItemsAsync(_instance.VersionId);
-                if (items.Count > 0)
-                {
-                    var task = context.Downloads.BeginTask(_instance.Name, "game");
-                    context.Downloads.Enqueue(items, task);
-                    await context.Downloads.RunAsync();
-                    context.Downloads.MarkFinished(task);
-                }
-            }
-
-            LaunchHint.Text = Lang.T("String.Msg.Play.Launching");
-            var options = BuildOptions(context, _instance, _account);
-            var result = await context.Launcher.LaunchAsync(_instance.VersionId, _account, options);
-
-            LaunchHint.Text = result.Success
-                ? Lang.F("String.Avalonia.LaunchOk", result.ProcessId)
-                : Lang.T("String.Msg.Play.LaunchFailedPrefix") + result.ErrorMessage;
-        }
-        catch (Exception ex)
-        {
-            LaunchHint.Text = Lang.T("String.Msg.Play.LaunchFailedPrefix") + ex.Message;
-            Log.Error("Launch", "Avalonia launch failed", ex);
-        }
-        finally
-        {
-            _launching = false;
-            LaunchButton.IsEnabled = true;
+            context.Settings.SelectedAccountId = _account.Id;
+            context.Save();
         }
     }
 
-    /// <summary>构造启动参数：实例的覆盖值优先，其次全局设置。</summary>
+    /// <summary>一键静音：把该实例 options.txt 里的音量写成 0。</summary>
+    private void MuteButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (LauncherHost.Context is not { } context) return;
+        if (_instance is null)
+        {
+            Notice.Info(Lang.T("String.Msg.Play.SelectInstanceFirst"));
+            return;
+        }
+
+        try
+        {
+            var changed = MuteModeService.MuteNow(_instance, context.Instances);
+            UpdateMuteButtonState(_instance);
+            StatusText.Text = changed > 0
+                ? Lang.T("String.Play.Muted")
+                : Lang.T("String.Play.AlreadyMuted");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Mute", Lang.T("String.Play.MuteFailed"), ex);
+            Notice.Warn(Lang.T("String.Play.MuteFailed") + ex.Message);
+        }
+    }
+
+    /// <summary>按当前是否已静音更新按钮文案。</summary>
+    private void UpdateMuteButtonState(GameInstance? instance)
+    {
+        if (MuteButton is null) return;
+        if (instance is null || LauncherHost.Context is not { } context)
+        {
+            MuteButton.Content = Lang.T("String.Play.MuteAction");
+            MuteButton.IsEnabled = false;
+            return;
+        }
+        var muted = MuteModeService.IsMuted(instance, context.Instances);
+        MuteButton.Content = muted ? Lang.T("String.Play.Muted") : Lang.T("String.Play.MuteAction");
+        MuteButton.IsEnabled = !muted && !_launching;
+    }
+
+    private void OnLaunchStatus(object? sender, string text)
+    {
+        if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => OnLaunchStatus(sender, text)); return; }
+        if (StatusText is not null) StatusText.Text = text;
+    }
+
+    private void LaunchButton_OnClick(object? sender, RoutedEventArgs e)
+        => _ = LaunchAsync();
+
+    /// <summary>
+    /// 启动当前选中的实例。主窗口右下角的「开始游戏」也走这里：
+    /// 补全文件 → 登录 → 启动 → 进度窗与独立日志窗口都交给 GameLaunchService。
+    /// </summary>
+    public async Task<bool> LaunchAsync()
+    {
+        if (_launching) return false;
+        var context = LauncherHost.Context;
+        if (context is null)
+        {
+            StatusText.Text = LauncherHost.Error ?? Lang.T("String.Msg.Play.SelectInstanceFirst");
+            return false;
+        }
+        if (_instance is null)
+        {
+            Notice.Info(Lang.T("String.Msg.Play.SelectInstanceFirst"));
+            return false;
+        }
+        if (_account is null)
+        {
+            Notice.Info(Lang.T("String.Msg.Play.AddAccountFirst"));
+            return false;
+        }
+
+        var launcher = LauncherHost.Launcher;
+        if (launcher is null)
+        {
+            StatusText.Text = Lang.T("String.Msg.Play.LaunchFailedPrefix") + (LauncherHost.Error ?? "");
+            return false;
+        }
+
+        _launching = true;
+        SetLaunching(true);
+        LaunchProgress.IsVisible = true;
+        LaunchProgress.Value = 0;
+        StatusText.Text = Lang.T("String.Msg.Play.CheckingFiles");
+
+        // 下载进度同步到页内进度条（补全文件阶段才有意义）
+        void OnProgress(object? s, DownloadAggregate agg)
+            => Dispatcher.UIThread.Post(() =>
+            {
+                LaunchProgress.Value = agg.Progress;
+                StatusText.Text = Lang.F("String.Msg.Play.RepairProgress",
+                    agg.Completed, agg.Total, FileHelper.HumanSpeed(agg.BytesPerSecond));
+            });
+        context.Downloads.ProgressChanged += OnProgress;
+
+        try
+        {
+            context.Settings.SelectedInstanceId = _instance.Id;
+            context.Settings.SelectedAccountId = _account.Id;
+
+            var result = await launcher.LaunchAsync(_instance, false);
+            if (result.Success)
+            {
+                StatusText.Text = Lang.F("String.Msg.Play.Running", result.ProcessId);
+                LaunchHint.Text = Lang.F("String.Avalonia.LaunchOk", result.ProcessId);
+            }
+            else
+            {
+                StatusText.Text = Lang.T("String.Msg.Play.LaunchFailedPrefix") + result.ErrorMessage;
+                LaunchHint.Text = result.ErrorMessage;
+            }
+            return result.Success;
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = Lang.T("String.Msg.Play.LaunchFailedPrefix") + ex.Message;
+            LaunchHint.Text = ex.Message;
+            Log.Error("Launch", "Avalonia launch failed", ex);
+            return false;
+        }
+        finally
+        {
+            context.Downloads.ProgressChanged -= OnProgress;
+            _launching = false;
+            SetLaunching(false);
+            LaunchProgress.IsVisible = false;
+            UpdateMuteButtonState(_instance);
+        }
+    }
+
+    /// <summary>启动期间锁住会写文件的操作：改实例 / 改静音都会打架。</summary>
+    private void SetLaunching(bool launching)
+    {
+        if (LaunchButton is not null) LaunchButton.IsEnabled = !launching;
+        if (InstanceCombo is not null) InstanceCombo.IsEnabled = !launching;
+        if (AccountCombo is not null) AccountCombo.IsEnabled = !launching;
+        if (MuteButton is not null) MuteButton.IsEnabled = !launching;
+        if (launching) ApplyLaunchButtonState();
+        else ApplyLaunchButtonState();
+    }
+
+    /// <summary>构造启动参数：实例的覆盖值优先，其次全局设置。与 WPF 版逐字段对应。</summary>
     private static LaunchOptions BuildOptions(LauncherContext context, GameInstance instance, Account account)
     {
         var java = context.Settings.Java;
@@ -136,7 +394,7 @@ public partial class PlayPage : UserControl
         var max = instance.MaxMemoryOverrideMb ?? java.MaxMemoryMb;
         var min = instance.MinMemoryOverrideMb ?? java.MinMemoryMb;
 
-        return new LaunchOptions
+        var options = new LaunchOptions
         {
             VersionId = instance.VersionId,
             WorkingDirectory = context.WorkingDirectoryFor(instance),
@@ -148,16 +406,26 @@ public partial class PlayPage : UserControl
             WindowWidth = instance.WindowWidthOverride ?? launch.WindowWidth,
             WindowHeight = instance.WindowHeightOverride ?? launch.WindowHeight,
             Fullscreen = instance.FullscreenOverride ?? launch.Fullscreen,
-            ServerAddress = NullIfEmpty(launch.QuickJoinServer),
+            ServerAddress = string.IsNullOrWhiteSpace(instance.ServerOverride)
+                ? NullIfEmpty(launch.QuickJoinServer)
+                : instance.ServerOverride,
             WorldName = NullIfEmpty(launch.QuickJoinWorld),
             EnableCheats = launch.EnableCheats,
-            CustomWindowTitle = launch.UseCustomWindowTitle ? launch.CustomWindowTitle : null,
+            CustomWindowTitle = (instance.UseCustomWindowTitleOverride ?? launch.UseCustomWindowTitle)
+                ? (instance.WindowTitleOverride ?? launch.CustomWindowTitle)
+                : null,
             ProcessPriority = instance.ProcessPriorityOverride ?? java.ProcessPriority,
             UseIsolatedNativesDirectory = launch.UseIsolatedNativesDirectory,
-            EnvironmentVariables = ParseEnvironment(instance.EnvironmentVariablesOverride ?? java.EnvironmentVariables),
-            AuthlibInjectorPath = account.RequiresAuthlibInjector ? java.AuthlibInjectorPath : null,
-            AuthServerUrl = account.RequiresAuthlibInjector ? account.AuthServer : null
+            EnvironmentVariables = ParseEnvironment(instance.EnvironmentVariablesOverride ?? java.EnvironmentVariables)
         };
+
+        if (account.RequiresAuthlibInjector && !string.IsNullOrEmpty(account.AuthServer))
+        {
+            options.AuthServerUrl = account.AuthServer;
+            options.AuthlibInjectorPath = java.AuthlibInjectorPath;
+        }
+
+        return options;
     }
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
@@ -195,11 +463,15 @@ public partial class PlayPage : UserControl
 
     private void OnCheckIntegrity(object? sender, RoutedEventArgs e)
     {
-        if (_instance is null) return;
         var context = LauncherHost.Context;
         if (context is null) return;
+        if (_instance is null)
+        {
+            StatusText.Text = Lang.T("String.Msg.Play.SelectInstanceFirst");
+            return;
+        }
         var missing = context.Launcher.FindMissingFiles(_instance.VersionId);
-        LaunchHint.Text = missing.Count == 0
+        StatusText.Text = missing.Count == 0
             ? Lang.T("String.Avalonia.IntegrityOk")
             : Lang.F("String.Msg.Play.MissingFiles", missing.Count);
     }

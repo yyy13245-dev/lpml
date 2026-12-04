@@ -1,91 +1,116 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using LPML.App.Avalonia.Localization;
 using LPML.App.Avalonia.Services;
+using LPML.Core;
 using LPML.Core.Instances;
 
 namespace LPML.App.Avalonia.Views;
 
+/// <summary>
+/// 实例页：左侧是当前文件夹的实例列表与复制 / 删除 / 打开目录，
+/// 右侧是进入完整实例设置的入口。选中即写入「当前实例」，与 WPF 版一致。
+/// </summary>
 public partial class InstancesPage : UserControl
 {
-    private Border? _selected;
+    private static LauncherContext? Context => LauncherHost.Context;
 
     public InstancesPage()
     {
         InitializeComponent();
-        BuildCards();
+        InstanceList.SelectionChanged += (_, _) =>
+        {
+            // 选中即写入「当前实例」，开始游戏页与设置页都用这一份
+            if (Current is not null && Context is not null)
+                Context.Settings.SelectedInstanceId = Current.Id;
+        };
+        InstanceList.DoubleTapped += (_, _) => OpenInstanceSettings();
+        Loaded += (_, _) => Refresh();
     }
 
-    private void BuildCards()
+    private GameInstance? Current => InstanceList.SelectedItem as InstanceRow is { } row
+        ? row.Instance
+        : InstanceList.SelectedItem as GameInstance;
+
+    public void Refresh()
     {
-        var instances = LauncherHost.Context?.Instances.Instances ?? new List<GameInstance>();
+        var context = Context;
+        if (context is null) return;
 
-        CountText.Text = Lang.F("String.Avalonia.CardCount", instances.Count);
-        EmptyHint.IsVisible = instances.Count == 0;
+        var rows = context.InstancesInCurrentFolder().Select(i => new InstanceRow(i)).ToList();
+        InstanceList.ItemsSource = rows;
 
-        foreach (var instance in instances)
-            CardHost.Children.Add(CreateCard(instance));
-
-        if (CardHost.Children.Count > 0 && CardHost.Children[0] is Border first)
-            Select(first);
+        if (rows.Count > 0 && InstanceList.SelectedIndex < 0)
+            InstanceList.SelectedIndex = 0;
     }
 
-    /// <summary>一张实例卡片：竖色条 + 名称 + 版本 + 最近游玩，颜色全部来自样式类。</summary>
-    private Border CreateCard(GameInstance instance)
+    private void OpenSettings_OnClick(object? sender, RoutedEventArgs e)
     {
-        var bar = new Border
+        if (Current is null)
         {
-            Width = 4,
-            CornerRadius = new CornerRadius(2),
-            Margin = new Thickness(0, 2, 12, 2)
-        };
-        bar.Classes.Add("accent-bar");
-
-        var title = new TextBlock { Text = instance.Name };
-        title.Classes.Add("h2");
-
-        var version = new TextBlock { Text = instance.VersionId + " · " + instance.LoadersText };
-        version.Classes.Add("muted");
-
-        var played = new TextBlock { Text = instance.PlayTimeText + " · " + instance.LastPlayed.ToString("yyyy-MM-dd") };
-        played.Classes.Add("caption");
-
-        var text = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(title);
-        text.Children.Add(version);
-        text.Children.Add(played);
-
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-        grid.Children.Add(bar);
-        Grid.SetColumn(text, 1);
-        grid.Children.Add(text);
-
-        var card = new Border
-        {
-            Width = 236,
-            Margin = new Thickness(0, 0, 12, 12),
-            Child = grid
-        };
-        card.Classes.Add("card");
-
-        card.PointerPressed += (_, _) =>
-        {
-            card.Classes.Add("pressed");
-            Select(card);
-        };
-        card.PointerReleased += (_, _) => card.Classes.Remove("pressed");
-        card.PointerExited += (_, _) => card.Classes.Remove("pressed");
-
-        return card;
+            Notice.Info(Lang.T("String.Msg.Instance.SelectFirst"));
+            return;
+        }
+        OpenInstanceSettings();
     }
 
-    /// <summary>选中态互斥：同时只有一张卡带 .selected（背景与描边由样式决定）。</summary>
-    private void Select(Border card)
+    private void OpenInstanceSettings()
     {
-        if (ReferenceEquals(_selected, card)) return;
-        _selected?.Classes.Remove("selected");
-        card.Classes.Add("selected");
-        _selected = card;
+        var context = Context;
+        var instance = Current;
+        if (context is null || instance is null) return;
+        // 双击与侧栏「实例设置」走同一入口，避免一个显示单实例、一个显示全局
+        if (TopLevel.GetTopLevel(this) is MainWindow window) window.ShowInstanceSettings(instance);
+    }
+
+    private void Clone_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var context = Context;
+        var instance = Current;
+        if (context is null || instance is null) return;
+        var copy = context.Instances.Clone(instance);
+        Refresh();
+        if (InstanceList.ItemsSource is IEnumerable<InstanceRow> rows)
+        {
+            var target = rows.FirstOrDefault(r => ReferenceEquals(r.Instance, copy));
+            if (target is not null) InstanceList.SelectedItem = target;
+        }
+    }
+
+    private async void Delete_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var context = Context;
+        var instance = Current;
+        if (context is null || instance is null) return;
+        if (!await Notice.AskAsync(Lang.F("String.Msg.Instance.ConfirmDelete", instance.Name))) return;
+        context.Instances.Delete(instance, true);
+        Refresh();
+    }
+
+    private void OpenDir_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var context = Context;
+        var instance = Current;
+        if (context is null || instance is null) return;
+        var path = context.Instances.InstanceDirectory(instance);
+        try
+        {
+            LPML.Core.Utils.ShellHelper.OpenDirectory(path);
+        }
+        catch (System.ComponentModel.Win32Exception ex)
+        {
+            Log.Warn("UI", Lang.T("String.Msg.Common.OpenDirFailed") + ex.Message);
+        }
+    }
+
+    /// <summary>列表行：把 WPF 里靠多个 Run 拼的版本行算成一个属性，模板更简单。</summary>
+    private sealed class InstanceRow
+    {
+        public GameInstance Instance { get; }
+        public InstanceRow(GameInstance instance) { Instance = instance; }
+        public string Name => Instance.Name ?? "";
+        public string VersionLine => (Instance.VersionId ?? "") + " · " + (Instance.LoadersText ?? "");
+        public string PlayTimeText => Instance.PlayTimeText ?? "";
     }
 }

@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.MultiplayerRoomPage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,20,28,28" Spacing="0">
+            <TextBlock x:Name="TitleText" Classes="h1"/>
+            <TextBlock x:Name="HintText" Classes="muted" Margin="0,4,0,14" TextWrapping="Wrap"/>
+
+            <Border Classes="card" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.Multi.Copyright}" Classes="caption"
+                               TextWrapping="Wrap" Margin="0,0,0,14"/>
+                    <TextBlock Text="{loc:Tr String.Multi.Room.BrowserHint}" Classes="caption"
+                               TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                    <TextBlock x:Name="StateText" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"/>
+
+                    <Border x:Name="CodeBorder" Margin="0,14,0,0" Padding="14" CornerRadius="8"
+                            Background="{DynamicResource Brush.AccentSoft}"
+                            BorderBrush="{DynamicResource Brush.Accent}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr String.Multi.RoomCodeLabel}" FontSize="11"
+                                       Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+                            <Grid Margin="0,6,0,8" ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" x:Name="RoomCodeText" FontSize="24" FontWeight="Bold"
+                                           FontFamily="Consolas, Menlo, monospace" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"/>
+                                <Button Grid.Column="1" Classes="base" Content="{loc:Tr String.Multi.Copy}"
+                                        Margin="10,0,0,0" Padding="14,8" Click="Copy_OnClick"/>
+                            </Grid>
+                            <TextBlock Text="{loc:Tr String.Multi.RoomShareHint}" FontSize="11"
+                                       Foreground="{DynamicResource Brush.ForegroundMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="UrlBorder" Margin="0,14,0,0" Padding="14" CornerRadius="8"
+                            Background="{DynamicResource Brush.Window}"
+                            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr String.Multi.Room.GuestUrl}" FontSize="11"
+                                       Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+                            <TextBlock x:Name="UrlText" Margin="0,6,0,0" FontSize="13" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="{loc:Tr String.Multi.Room.PeersLabel}" Classes="caption" Margin="0,16,0,6"/>
+                    <ItemsControl x:Name="PeerList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Raw}" Classes="caption" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock x:Name="ActionHint" Classes="caption" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0" Spacing="12">
+                        <Button x:Name="CloseButton" Classes="primary" Padding="22,10" Click="Close_OnClick"/>
+                        <Button Classes="base" Content="{loc:Tr String.Multi.Back}" Padding="22,9" Click="Back_OnClick"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

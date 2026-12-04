@@ -771,6 +771,10 @@
     <!-- ══ 命令行模式 ══ -->
     <sys:String x:Key="String.Cli.HelpTitle">Command-line mode</sys:String>
     <sys:String x:Key="String.Cli.HelpUsage">Usage</sys:String>
+    <sys:String x:Key="String.Cli.HelpModes">Launch modes</sys:String>
+    <sys:String x:Key="String.Cli.HelpModeCli">Run the CLI inside the current CMD / terminal, no extra window</sys:String>
+    <sys:String x:Key="String.Cli.HelpModeWinCli">Legacy: open a separate console window (Windows only)</sys:String>
+    <sys:String x:Key="String.Cli.WinCliWindowsOnly">-wincli is only available on Windows; use -cli instead.</sys:String>
     <sys:String x:Key="String.Cli.HelpOptions">Options</sys:String>
     <sys:String x:Key="String.Cli.HelpInstance">Pick an instance (name or ID, fuzzy match)</sys:String>
     <sys:String x:Key="String.Cli.HelpVersion">Launch a version directly (no instance)</sys:String>

@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LPML.App.Avalonia.Localization"
+        x:Class="LPML.App.Avalonia.Views.FolderCreateWindow"
+        Title="{loc:Tr String.InstanceSettings.FolderNew}" Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Brush.Window}">
+
+    <StackPanel Margin="20" Spacing="10">
+        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Tr String.InstanceSettings.FolderNewHint}"/>
+
+        <TextBlock Text="{loc:Tr String.InstanceSettings.FolderName}" Margin="0,6,0,0"/>
+        <TextBox x:Name="NameBox"/>
+
+        <TextBlock Text="{loc:Tr String.InstanceSettings.FolderPath}" Margin="0,6,0,0"/>
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBox Grid.Column="0" x:Name="PathBox"/>
+            <Button Grid.Column="1" Classes="base" Content="{loc:Tr String.InstanceSettings.DirBrowse}"
+                    Margin="10,0,0,0" Padding="14,6" Click="Browse_OnClick"/>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,16,0,0">
+            <Button Classes="base" Content="{loc:Tr String.Msg.Common.Cancel}" Padding="18,7" Click="Cancel_OnClick"/>
+            <Button Classes="primary" Content="{loc:Tr String.Msg.Common.OK}" Padding="18,7" Click="Confirm_OnClick"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

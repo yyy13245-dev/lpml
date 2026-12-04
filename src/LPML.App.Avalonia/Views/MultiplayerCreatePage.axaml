@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.MultiplayerCreatePage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="28,20,28,28" ColumnDefinitions="*,18,*" RowDefinitions="Auto,Auto">
+            <!-- 左：第一步 启动实例 -->
+            <Border Grid.Column="0" Classes="card">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="1" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush.Accent}"
+                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Tr String.Multi.StepLaunch}" FontSize="15" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBlock Text="{loc:Tr String.Multi.StepLaunchHint}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="{loc:Tr String.Instance.Title}" Classes="caption" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Classes="primary" Content="{loc:Tr String.Multi.StepLaunch}" Margin="0,12,0,0"
+                            HorizontalAlignment="Left" Padding="18,9" Click="Launch_OnClick"/>
+
+                    <Border x:Name="LaunchStatusBorder" Margin="0,14,0,0" Padding="12" CornerRadius="8"
+                            Background="{DynamicResource Brush.Window}" BorderBrush="{DynamicResource Brush.Border}"
+                            BorderThickness="1" IsVisible="False">
+                        <StackPanel>
+                            <TextBlock x:Name="LaunchStatusText" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock x:Name="LaunchStatusDetail" Margin="0,4,0,0" FontSize="11"
+                                       Foreground="{DynamicResource Brush.ForegroundMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- 右：第二步 端口 + 创建房间 -->
+            <Border Grid.Column="2" Classes="card">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="2" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush.Accent}"
+                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Tr String.Multi.StepAddress}" FontSize="15" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBlock Text="{loc:Tr String.Multi.StepAddressHint}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="{loc:Tr String.Multi.PortManualHint}" Classes="caption" Margin="0,0,0,6"/>
+                    <Grid ColumnDefinitions="*,12,Auto" Margin="0,0,0,14">
+                        <TextBox Grid.Column="0" x:Name="PortBox"/>
+                        <Button Grid.Column="2" Classes="base" Content="{loc:Tr String.Multi.FillDetected}"
+                                Padding="14,8" Click="FillDetected_OnClick"/>
+                    </Grid>
+
+                    <Button Classes="primary" x:Name="GenerateButton" Content="{loc:Tr String.Multi.GenerateRoom}"
+                            Padding="22,10" Click="Generate_OnClick"/>
+                    <Button Classes="base" Content="{loc:Tr String.Multi.Back}" Margin="0,10,0,0"
+                            Padding="22,9" Click="Back_OnClick"/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="1" Grid.ColumnSpan="3" x:Name="RestartPanel" Margin="0,14,0,0" Padding="12"
+                    CornerRadius="8" Background="{DynamicResource Brush.Window}"
+                    BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" IsVisible="False">
+                <StackPanel>
+                    <TextBlock x:Name="RestartStatusText" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <Button x:Name="RestartButton" Classes="base" HorizontalAlignment="Left"
+                            Content="{loc:Tr String.Multi.RestartCore}" Padding="16,8" Click="RestartCore_OnClick"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

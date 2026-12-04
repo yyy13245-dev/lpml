@@ -3,65 +3,94 @@
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.ModsPage">
 
-    <Grid RowDefinitions="Auto,Auto,*" Margin="24" RowSpacing="12">
+    <Grid Margin="28,20,28,28" RowDefinitions="Auto,*">
 
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Classes="h1" Text="{loc:Tr String.Mod.Title}" />
-            <TextBlock Classes="muted" Text="{loc:Tr String.Mod.Subtitle}" />
+        <StackPanel Grid.Row="0">
+            <TextBlock Classes="h1" Text="{loc:Tr String.Mod.Title}"/>
+            <TextBlock Classes="muted" Text="{loc:Tr String.Mod.Subtitle}" Margin="0,4,0,16"/>
+
+            <!-- 勾选任意一行的小勾后出现 -->
+            <Border x:Name="MultiBar" Classes="card" Margin="0,0,0,12" IsVisible="False">
+                <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock x:Name="MultiCountText" Grid.Column="0" VerticalAlignment="Center" Classes="caption"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <Button x:Name="SelectAllButton" Classes="base" Padding="14,7"
+                                Content="{loc:Tr String.Mod.SelectAll}" Click="SelectAll_OnClick"/>
+                        <Button Classes="base" Padding="14,7"
+                                Content="{loc:Tr String.Mod.BatchEnable}" Click="BatchEnable_OnClick"/>
+                        <Button Classes="base" Padding="14,7"
+                                Content="{loc:Tr String.Mod.BatchDisable}" Click="BatchDisable_OnClick"/>
+                        <Button Classes="base" Padding="14,7"
+                                Content="{loc:Tr String.Mod.BatchDelete}" Click="BatchDelete_OnClick"/>
+                        <Button Classes="primary" Padding="14,7"
+                                Content="{loc:Tr String.Mod.CancelMulti}" Click="CancelMulti_OnClick"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,14">
+                <Grid ColumnDefinitions="220,*,Auto">
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{loc:Tr String.Mod.Instance}" Classes="caption" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" x:Name="ModsDirText" VerticalAlignment="Bottom" Margin="16,0,0,4"
+                               FontSize="11.5" Foreground="{DynamicResource Brush.ForegroundMuted}"
+                               TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="8">
+                        <Button Classes="base" Content="{loc:Tr String.Mod.Refresh}" Padding="16,8" Click="Refresh_OnClick"/>
+                        <Button Classes="base" Content="{loc:Tr String.Mod.Add}" Padding="16,8" Click="AddMod_OnClick"/>
+                        <Button Classes="base" Content="{loc:Tr String.Mod.OpenDir}" Padding="16,8" Click="OpenDir_OnClick"/>
+                        <Button Classes="primary" Content="{loc:Tr String.Mod.DownloadMods}" Padding="16,8" Click="DownloadMods_OnClick"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </StackPanel>
 
-        <!-- 实例选择 / 目录 / 操作，与 WPF 版同一排 -->
-        <Border Grid.Row="1" Classes="card" Padding="16">
-            <Grid ColumnDefinitions="220,*,Auto" ColumnSpacing="12">
-                <StackPanel Grid.Column="0" Spacing="6">
-                    <TextBlock Classes="caption" Text="{loc:Tr String.Mod.Instance}" />
-                    <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch"
-                              SelectionChanged="InstanceCombo_OnSelectionChanged">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Name, Mode=OneWay}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-                <TextBlock Grid.Column="1" x:Name="ModsDirText" Classes="caption" VerticalAlignment="Bottom"
-                           TextWrapping="NoWrap" />
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="8">
-                    <Button Classes="base" Content="{loc:Tr String.Mod.Refresh}" Click="Reload_OnClick" />
-                    <Button Classes="base" Content="{loc:Tr String.Mod.OpenDir}" Click="OpenDir_OnClick" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- 模组列表：每行一个卡片，开关接 ModManager.SetEnabled -->
-        <Border Grid.Row="2" Classes="card" Padding="0" ClipToBounds="True">
+        <Border Grid.Row="1" Classes="card">
             <Grid RowDefinitions="*,Auto">
                 <ListBox x:Name="ModList" Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem x:Name="ContextDeleteItem"
+                                      Header="{loc:Tr String.Mod.ContextDelete}" Click="ContextDelete_OnClick"/>
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Border Classes="card" Padding="12,10" Margin="6,4">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                    <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=OneWay}" IsCheckedChanged="ModToggle_OnChanged"
-                                              Tag="{Binding Entry}"
-                                              VerticalAlignment="Center" />
-                                    <StackPanel Grid.Column="1" Spacing="2">
-                                        <TextBlock Classes="h2" Text="{Binding DisplayName, Mode=OneWay}" />
-                                        <TextBlock Classes="muted" Text="{Binding Description, Mode=OneWay}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Classes="caption" Text="{Binding SummaryText, Mode=OneWay}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="2" Classes="base" VerticalAlignment="Center"
-                                            Content="{loc:Tr String.Mod.Delete}" Tag="{Binding Entry}"
-                                            Click="DeleteMod_OnClick" />
-                                </Grid>
-                            </Border>
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <CheckBox Grid.Column="0" IsChecked="{Binding Enabled, Mode=OneWay}"
+                                          VerticalAlignment="Center" IsCheckedChanged="ModToggle_OnChanged"
+                                          Tag="{Binding Entry}"/>
+                                <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                                    <TextBlock Text="{Binding DisplayName, Mode=OneWay}" FontWeight="SemiBold" FontSize="13.5"/>
+                                    <TextBlock Text="{Binding Description, Mode=OneWay}" FontSize="11.5"
+                                               Foreground="{DynamicResource Brush.ForegroundSecondary}"
+                                               TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding SummaryText, Mode=OneWay}" FontSize="11"
+                                               Foreground="{DynamicResource Brush.ForegroundMuted}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                                            Margin="10,0,0,0" Spacing="12">
+                                    <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center"
+                                              IsCheckedChanged="ModSelect_OnChanged" Tag="{Binding}"/>
+                                    <Button Content="{loc:Tr String.Mod.Delete}" Classes="base" Padding="14,6"
+                                            Tag="{Binding Entry}" Click="DeleteMod_OnClick"/>
+                                </StackPanel>
+                            </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock Grid.Row="1" x:Name="SummaryText" Classes="caption" Margin="14,10" />
+
+                <TextBlock Grid.Row="1" x:Name="SummaryText" Margin="0,12,0,0" Classes="caption"/>
             </Grid>
         </Border>
-
     </Grid>
 </UserControl>

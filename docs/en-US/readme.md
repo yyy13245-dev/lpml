@@ -229,8 +229,11 @@ P2P multiplayer powered by [Terracotta](https://burningtnt.github.io/Terracotta/
 - Modpack import: Modrinth `.mrpack`, HMCL / MultiMC / Curse exports, plus **Modrinth online search**
 - Full launch-parameter control: memory, GC, JVM args, env vars, priority, window size, direct connect
 - Integrity check and one-click repair; launch command preview
-- **Command-line mode** (`--cli`) with an interactive REPL that forwards MC logs.
+- **Command-line mode** (`-cli`, running inside the current CMD / terminal window) with an interactive REPL that forwards MC logs.
+
+  > **Why a console window flashes on Windows**: interactive CMD does not wait for GUI-subsystem programs, so the prompt returns at once and competes for keyboard input — `-cli` could never own the window. The Windows executable therefore uses the console subsystem, at the cost of a brief console window on GUI launch (released as the first thing in `Main`). Linux / macOS have no subsystem concept: `./LPML -cli` runs in the current shell, which waits for it.
   First CLI run (including one-shot queries) shows the full user agreement; only `是` / `我同意` / `同意` / `yes` accepts it, any other input closes the CLI. The fixed bottom hint only mentions `help`; type `help` for the full command list (about 50 commands).
+  `-wincli` keeps the legacy behaviour of opening a separate console window (Windows only); `--cli` remains an alias of `-cli`.
 - Log archive: `lpml.log` is packed into `oldlog1.zip` at startup, older archives shift down, max 5 kept
 - Numbered logs: `[#0042] [22:05:42] [Info ] [Java] ...`
 

@@ -88,6 +88,21 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
+    <!-- ── 标题栏图标按钮 ───────────────────────────────── -->
+    <Style Selector="Button.icon">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.ForegroundSecondary}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.icon:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Brush.CardHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Foreground}" />
+    </Style>
+
     <!-- ── 普通按钮：四态配色，与 WPF 的 Button.Base 对应 ───── -->
     <Style Selector="Button.base">
         <Setter Property="Background" Value="{DynamicResource Brush.Card}" />

@@ -1,184 +1,399 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using LPML.App.Avalonia.Localization;
 using LPML.App.Avalonia.Services;
 using LPML.Core;
 using LPML.Core.Download;
 using LPML.Core.Instances;
+using LPML.Core.Mods;
 using LPML.Core.Modrinth;
 using LPML.Core.Utils;
 
 namespace LPML.App.Avalonia.Views;
 
 /// <summary>
-/// Avalonia 版模组下载页：接 Modrinth 搜索 → 版本选择 → ToDownloadItem 下载入队，
-/// 版本列表按当前实例的 MC 版本与加载器过滤，与 WPF 版一致。
+/// 从 Modrinth 在线下载模组到指定实例。
+/// 两个入口共用这一页：下载中心 → 下载模组；实例 → 模组 → 下载模组。
+/// 后者会预选那个实例，但进页面后仍可改选，最终装到下拉框里选中的实例。
+/// 与 WPF 版同一套逻辑：服务端只按加载器过滤，版本兼容性在本地排序。
 /// </summary>
-public partial class ModDownloadPage : UserControl
+public partial class ModDownloadPage : UserControl, IAvaloniaParameterizedPage
 {
-    private ModrinthProject? _project;
-    private ModrinthVersion? _version;
-    private GameInstance? _instance;
+    /// <summary>从模组页跳转时带上要预选的实例 Id，进页面后清空。</summary>
+    public static string? PendingInstanceId { get; set; }
+
+    private const int PageSize = 20;
+
+    private bool _ready;
+    private bool _autoSearched;
+    private bool _refreshing;
+    private bool _loading;
+    private int _offset;
+    private int _totalHits;
+    private int _searchSeq;
+    private int _versionSeq;
+    private string? _pendingSelectId;
+
+    private List<ModrinthProject> _results = new();
+    private List<ModVersionRow> _versions = new();
+
+    // 按「查询条件 + 页码」缓存已经拉过的页，翻回去不再打源站，
+    // 也避免连点下一页时短时间内把整份结果一次性请求完被限流。
+    private readonly Dictionary<string, ModrinthSearchResponse> _pageCache = new();
+
+    private static LauncherContext? Context => LauncherHost.Context;
 
     public ModDownloadPage()
     {
         InitializeComponent();
+        _ready = true;
 
-        var instances = LauncherHost.Context?.Instances.Instances ?? new List<GameInstance>();
-        InstanceCombo.ItemsSource = instances;
-        InstanceCombo.SelectedItem = instances.FirstOrDefault();
+        InstanceCombo.SelectionChanged += (_, _) =>
+        {
+            if (!_ready || _refreshing) return;
+            UpdateTargetText();
+            _pageCache.Clear();
+            _offset = 0;
+            _ = SearchAsync();
+        };
+        SearchBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) NewSearch();
+        };
+        MatchInstanceCheck.IsCheckedChanged += (_, _) =>
+        {
+            if (!_ready || _refreshing) return;
+            NewSearch();
+        };
+        ResultList.SelectionChanged += async (_, _) => await LoadVersionsAsync();
 
-        Loaded += async (_, _) => await SearchAsync("");
+        // 首次进页面先拉一批热门模组，和整合包页一致
+        Loaded += (_, _) =>
+        {
+            Refresh();
+            if (_autoSearched) return;
+            _autoSearched = true;
+            _ = SearchAsync();
+        };
     }
 
-    private async void Search_OnClick(object? sender, RoutedEventArgs e)
-        => await SearchAsync(SearchBox.Text?.Trim() ?? "");
+    private GameInstance? CurrentInstance => InstanceCombo.SelectedItem as GameInstance;
 
-    private async Task SearchAsync(string query)
+    /// <summary>解析二级导航参数：instance=&lt;id&gt;。没有参数就取待预选的实例。</summary>
+    public void ApplyArguments(string arguments)
     {
-        var context = LauncherHost.Context;
-        if (context is null)
+        var id = "";
+        if (!string.IsNullOrWhiteSpace(arguments))
         {
-            StatusText.Text = LauncherHost.Error ?? Lang.T("String.ModDownload.NoResults");
-            return;
+            foreach (var pair in arguments.Split('&'))
+            {
+                var parts = pair.Split('=', 2);
+                if (parts.Length == 2 && parts[0] == "instance") id = parts[1];
+            }
         }
+        if (string.IsNullOrWhiteSpace(id)) id = PendingInstanceId ?? "";
+        PendingInstanceId = null;
+        if (!string.IsNullOrWhiteSpace(id)) _pendingSelectId = id;
+    }
 
+    public void Refresh()
+    {
+        var context = Context;
+        if (context is null) return;
+
+        _refreshing = true;
+        try
+        {
+            var list = context.InstancesInCurrentFolder();
+            InstanceCombo.ItemsSource = null;
+            InstanceCombo.ItemsSource = list;
+
+            // 优先用跳转带过来的预选，其次保留本页已选，最后才回落到首页挂着的实例
+            var currentId = (InstanceCombo.SelectedItem as GameInstance)?.Id;
+            var pick = (_pendingSelectId is not null ? list.FirstOrDefault(i => i.Id == _pendingSelectId) : null)
+                       ?? (currentId is not null ? list.FirstOrDefault(i => i.Id == currentId) : null)
+                       ?? context.Instances.Find(context.Settings.SelectedInstanceId)
+                       ?? list.FirstOrDefault();
+            _pendingSelectId = null;
+            if (pick is not null) InstanceCombo.SelectedItem = pick;
+        }
+        finally { _refreshing = false; }
+
+        UpdateTargetText();
+    }
+
+    private void UpdateTargetText()
+    {
+        var context = Context;
+        if (TargetDirText is null) return;
+        TargetDirText.Text = CurrentInstance is null || context is null
+            ? ""
+            : context.ModsDirectoryFor(CurrentInstance);
+    }
+
+    private void Search_OnClick(object? sender, RoutedEventArgs e) => NewSearch();
+
+    private void NewSearch()
+    {
+        _pageCache.Clear();
+        _offset = 0;
+        _totalHits = 0;
+        _ = SearchAsync();
+    }
+
+    private void PrevPage_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (_offset == 0) return;
+        _offset = Math.Max(0, _offset - PageSize);
+        _ = SearchAsync();
+    }
+
+    private void NextPage_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (_offset + PageSize >= _totalHits) return;
+        _offset += PageSize;
+        _ = SearchAsync();
+    }
+
+    /// <summary>
+    /// 只按「加载器」做服务端过滤，不把 MC 版本塞进 facets。
+    /// Modrinth 的 versions: facet 要求项目索引里恰好有该版本，整合包常用的版本
+    /// 经常会让本来兼容的模组整个搜不出来；版本是否可用交给下面的版本列表判断。
+    /// </summary>
+    private string? CurrentLoader()
+    {
+        if (MatchInstanceCheck.IsChecked != true || CurrentInstance is null) return null;
+        return ResolveLoader(CurrentInstance);
+    }
+
+    /// <summary>
+    /// 推断实例用的模组加载器。整合包安装后 LoaderName 可能没写全，
+    /// 这时看已经装进 mods 目录的模组元数据（fabric.mod.json / mods.toml）。
+    /// </summary>
+    private static string? ResolveLoader(GameInstance instance)
+    {
+        var context = Context;
+        var direct = LoaderName(instance.LoaderName);
+        if (direct is not null) return direct;
+        if (context is null) return null;
+
+        try
+        {
+            var dir = context.ModsDirectoryFor(instance);
+            if (!Directory.Exists(dir)) return null;
+            foreach (var mod in ModManager.Scan(dir))
+            {
+                var l = mod.Loader.ToLowerInvariant();
+                if (l.Contains("fabric")) return "fabric";
+                if (l.Contains("quilt")) return "quilt";
+                if (l.Contains("neoforge")) return "neoforge";
+                if (l.Contains("forge")) return "forge";
+            }
+        }
+        catch (IOException) { }
+        catch (Exception ex) { Log.Warn("Modrinth", "Resolve loader failed: " + ex.Message); }
+        return null;
+    }
+
+    private string CacheKey(string query, string? loader)
+        => $"{query}\u0001{loader ?? ""}\u0001{_offset}";
+
+    private async Task SearchAsync()
+    {
+        var context = Context;
+        if (!_ready || SearchBox is null || context is null || _loading) return;
+
+        _loading = true;
+        var seq = ++_searchSeq;
+        var query = SearchBox.Text?.Trim() ?? "";
+        var loader = CurrentLoader();
+        var key = CacheKey(query, loader);
         StatusText.Text = Lang.T("String.ModDownload.Searching");
         try
         {
-            var response = await context.Modrinth.SearchAsync(
-                query, ModrinthProjectType.Mod, null, null, 0, 30, "downloads");
-            var hits = response?.Hits ?? new List<ModrinthProject>();
-            ResultList.ItemsSource = hits.Select(p => new ProjectRow(p)).ToList();
-            StatusText.Text = hits.Count == 0
+            if (!_pageCache.TryGetValue(key, out var response))
+            {
+                response = await context.Modrinth.SearchAsync(
+                    query, ModrinthProjectType.Mod, null, loader, _offset, PageSize, "downloads");
+                _pageCache[key] = response;
+            }
+            if (seq != _searchSeq) return;
+
+            _results = response?.Hits ?? new List<ModrinthProject>();
+            _totalHits = response?.TotalHits ?? 0;
+            ResultList.ItemsSource = _results.Select(p => new ModRow(p)).ToList();
+            VersionCombo.ItemsSource = null;
+            _versions.Clear();
+
+            var pages = Math.Max(1, (_totalHits + PageSize - 1) / PageSize);
+            PageText.Text = Lang.F("String.ModDownload.PageInfo", _offset / PageSize + 1, pages, _totalHits);
+            StatusText.Text = _results.Count == 0
                 ? Lang.T("String.ModDownload.NoResults")
-                : Lang.F("String.ModDownload.ResultCount", hits.Count);
-            VersionList.ItemsSource = null;
-            VersionHint.Text = Lang.T("String.ModDownload.VersionHint");
+                : Lang.F("String.ModDownload.ResultCount", _totalHits);
         }
         catch (Exception ex)
         {
-            StatusText.Text = Lang.T("String.ModDownload.NoResults") + " " + ex.Message;
+            Log.Warn("Modrinth", "Search mods failed: " + ex.Message);
+            StatusText.Text = Lang.F("String.ModDownload.Failed", ex.Message);
+        }
+        finally
+        {
+            _loading = false;
         }
     }
 
-    private void ResultList_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private async Task LoadVersionsAsync()
     {
-        _project = (ResultList.SelectedItem as ProjectRow)?.Entry;
-        _version = null;
-        if (_project is not null) _ = LoadVersionsAsync(_project);
-    }
+        var context = Context;
+        if (!_ready || context is null || ResultList.SelectedItem is not ModRow row) return;
 
-    private async Task LoadVersionsAsync(ModrinthProject project)
-    {
-        var context = LauncherHost.Context;
-        if (context is null) return;
-        var slug = project.Slug ?? "";
-        if (string.IsNullOrWhiteSpace(slug)) return;
+        var slug = row.Project.Slug;
+        if (string.IsNullOrWhiteSpace(slug))
+        {
+            StatusText.Text = Lang.T("String.ModDownload.NoVersion");
+            return;
+        }
 
-        VersionHint.Text = Lang.T("String.ModDownload.LoadingVersions");
+        var seq = ++_versionSeq;
+        StatusText.Text = Lang.T("String.ModDownload.LoadingVersions");
         try
         {
-            // 按当前实例的游戏版本与加载器过滤；无实例时不过滤
-            string[]? gameVersions = _instance is null ? null : new[] { _instance.VersionId };
-            string[]? loaders = _instance is null ? null : LoaderNames(_instance);
-            var versions = await context.Modrinth.GetVersionsAsync(slug, gameVersions, loaders);
+            // 拉全量再本地排序：服务端同时按 game_versions + loaders 过滤时，
+            // 整合包里常见的版本/加载器组合会把所有版本一起滤没。
+            var list = await context.Modrinth.GetVersionsAsync(slug!);
+            if (seq != _versionSeq) return;
 
-            VersionList.ItemsSource = versions.Select(v => new VersionRow(v)).ToList();
-            VersionHint.Text = versions.Count == 0
+            string? gameVersion = null;
+            string? loader = null;
+            if (MatchInstanceCheck.IsChecked == true && CurrentInstance is not null)
+            {
+                gameVersion = CurrentInstance.VersionId;
+                loader = CurrentLoader();
+            }
+
+            var ordered = list
+                .OrderByDescending(v => CompatibleScore(v, gameVersion, loader))
+                .ThenByDescending(v => v.DatePublished ?? "")
+                .ToList();
+
+            _versions = ordered.Select(v => new ModVersionRow(v, row.Title)).ToList();
+            VersionCombo.ItemsSource = _versions;
+            if (_versions.Count > 0) VersionCombo.SelectedIndex = 0;
+            StatusText.Text = _versions.Count == 0
                 ? Lang.T("String.ModDownload.NoVersion")
-                : Lang.F("String.ModDownload.VersionCount", versions.Count);
+                : Lang.F("String.ModDownload.VersionCount", _versions.Count);
         }
         catch (Exception ex)
         {
-            VersionHint.Text = Lang.T("String.ModDownload.NoVersion") + " " + ex.Message;
+            Log.Warn("Modrinth", "Load mod versions failed: " + ex.Message);
+            StatusText.Text = Lang.F("String.ModDownload.Failed", ex.Message);
         }
     }
 
-    private static string[]? LoaderNames(GameInstance instance)
+    private static int CompatibleScore(ModrinthVersion version, string? gameVersion, string? loader)
     {
-        var name = instance.LoaderName;
-        if (string.IsNullOrWhiteSpace(name)) return null;
-        var normalized = name.ToLowerInvariant() switch
-        {
-            "forge" => "forge",
-            "neoforge" => "neoforge",
-            "fabric" => "fabric",
-            "quilt" => "quilt",
-            _ => null
-        };
-        return normalized is null ? null : new[] { normalized };
-    }
-
-    private void VersionList_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-        => _version = (VersionList.SelectedItem as VersionRow)?.Entry;
-
-    private void InstanceCombo_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        _instance = InstanceCombo.SelectedItem as GameInstance;
-        if (_project is not null) _ = LoadVersionsAsync(_project);
+        var score = 0;
+        if (!string.IsNullOrWhiteSpace(gameVersion) && version.GameVersions is not null
+            && version.GameVersions.Any(g => string.Equals(g, gameVersion, StringComparison.OrdinalIgnoreCase)))
+            score += 2;
+        if (!string.IsNullOrWhiteSpace(loader) && version.Loaders is not null
+            && version.Loaders.Any(l => string.Equals(l, loader, StringComparison.OrdinalIgnoreCase)))
+            score += 1;
+        return score;
     }
 
     private async void Download_OnClick(object? sender, RoutedEventArgs e)
     {
-        var context = LauncherHost.Context;
-        if (context is null)
+        var context = Context;
+        if (!_ready || context is null) return;
+
+        if (CurrentInstance is not GameInstance instance)
         {
-            InstallHint.Text = LauncherHost.Error ?? "—";
+            Notice.Info(Lang.T("String.ModDownload.NeedInstance"));
             return;
         }
-        if (_instance is null)
+        if (ResultList.SelectedItem is not ModRow project || VersionCombo.SelectedItem is not ModVersionRow picked)
         {
-            InstallHint.Text = Lang.T("String.ModDownload.NeedInstance");
-            return;
-        }
-        if (_project is null || _version is null)
-        {
-            InstallHint.Text = Lang.T("String.ModDownload.NeedSelection");
+            Notice.Info(Lang.T("String.ModDownload.NeedSelection"));
             return;
         }
 
+        DownloadButton.IsEnabled = false;
         try
         {
-            var target = context.WorkingDirectoryFor(_instance);
-            FileHelper.EnsureDirectory(context.ModsDirectoryFor(_instance));
-            var item = context.Modrinth.ToDownloadItem(_version, ModrinthProjectType.Mod, target,
-                _project.Title ?? _project.Slug ?? "");
+            // ToDownloadItem 会自己拼 "mods"，所以传实例的工作目录
+            var targetDirectory = context.WorkingDirectoryFor(instance);
+            FileHelper.EnsureDirectory(context.ModsDirectoryFor(instance));
+
+            var item = context.Modrinth.ToDownloadItem(
+                picked.Version, ModrinthProjectType.Mod, targetDirectory, project.Title);
             item.Section = DownloadSections.General;
 
-            var task = context.Downloads.BeginTask(_project.Title ?? "mod", "mod");
+            var task = context.Downloads.BeginTask(project.Title, "mod");
             context.Downloads.MarkTaskReady();
-            InstallHint.Text = Lang.F("String.ModDownload.Downloading", item.Name);
+            StatusText.Text = Lang.F("String.ModDownload.Downloading", project.Title);
             await context.Downloads.RunWithAsync(new[] { item }, task);
             context.Downloads.MarkFinished(task);
 
-            InstallHint.Text = item.Status is DownloadStatus.Failed or DownloadStatus.Canceled or DownloadStatus.Paused
-                ? Lang.F("String.ModDownload.Failed", item.Error ?? "")
-                : Lang.F("String.ModDownload.Done", _instance.Name);
+            if (item.Status is DownloadStatus.Failed or DownloadStatus.Canceled or DownloadStatus.Paused)
+            {
+                StatusText.Text = Lang.F("String.ModDownload.Failed", item.Error ?? "");
+                return;
+            }
+
+            StatusText.Text = Lang.F("String.ModDownload.Done", instance.Name);
+            Notice.Info(Lang.F("String.ModDownload.Done", instance.Name));
         }
         catch (Exception ex)
         {
-            InstallHint.Text = Lang.F("String.ModDownload.Failed", ex.Message);
-            Log.Error("Modrinth", "Avalonia mod download failed", ex);
+            Log.Error("Modrinth", "Download mod failed", ex);
+            StatusText.Text = Lang.F("String.ModDownload.Failed", ex.Message);
+        }
+        finally
+        {
+            DownloadButton.IsEnabled = true;
         }
     }
 
-    private sealed class ProjectRow
+    private static string? LoaderName(string? loaderName)
+        => ShaderLoaderService.ParseLoader(loaderName) switch
+        {
+            InstanceLoaderKind.Fabric => "fabric",
+            InstanceLoaderKind.Forge => "forge",
+            InstanceLoaderKind.NeoForge => "neoforge",
+            InstanceLoaderKind.Quilt => "quilt",
+            _ => null
+        };
+
+    /// <summary>搜索结果行：标题 + 「下载量 · 简介」摘要。</summary>
+    private sealed class ModRow
     {
-        public ModrinthProject Entry { get; }
-        public ProjectRow(ModrinthProject entry) { Entry = entry; }
-        public string Title => Entry.Title ?? Entry.Slug ?? "";
-        public string Description => Entry.Description ?? "";
-        public string SummaryText => Entry.DownloadsText + " · " + (Entry.ProjectType ?? "mod");
+        public ModrinthProject Project { get; }
+        public ModRow(ModrinthProject project) { Project = project; }
+        public string Title => Project.Title ?? Project.Slug ?? "";
+        public string Summary
+        {
+            get
+            {
+                var description = Project.Description ?? "";
+                var brief = description.Length > 70 ? description[..70] + "…" : description;
+                return $"{Project.DownloadsText} · {brief}";
+            }
+        }
     }
 
-    private sealed class VersionRow
+    /// <summary>版本行：下拉框一行显示项目名 + 版本 + 类型 + 加载器 + 日期。</summary>
+    private sealed class ModVersionRow
     {
-        public ModrinthVersion Entry { get; }
-        public VersionRow(ModrinthVersion entry) { Entry = entry; }
-        public string Name => Entry.Name ?? Entry.VersionNumber ?? "";
-        public string DetailText => Entry.VersionTypeText + " · " +
-            string.Join(", ", Entry.Loaders ?? new List<string>()) + " · " +
-            string.Join(", ", Entry.GameVersions?.Take(3) ?? new List<string>());
+        public ModrinthVersion Version { get; }
+        private readonly string _projectTitle;
+        public ModVersionRow(ModrinthVersion version, string projectTitle)
+        {
+            Version = version;
+            _projectTitle = projectTitle;
+        }
+        public string Label =>
+            $"{_projectTitle} · {Version.Name} · {Version.VersionTypeText} · {Version.LoadersText} · {Version.PublishedText}";
     }
 }

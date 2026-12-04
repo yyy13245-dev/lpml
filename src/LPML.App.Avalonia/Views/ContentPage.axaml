@@ -2,48 +2,176 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.ContentPage">
+    <Grid Margin="24,18" RowDefinitions="Auto,Auto,*">
 
-    <Grid RowDefinitions="Auto,Auto,*" Margin="24" RowSpacing="12">
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Classes="h1" Text="{loc:Tr String.Content.Title}" />
-            <TextBlock Classes="muted" Text="{loc:Tr String.Content.Subtitle}" />
-        </StackPanel>
+        <!-- ══ 顶部：类型切换 + 实例选择 ══ -->
+        <Grid Grid.Row="0" Margin="0,0,0,14" ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                <Button x:Name="TabMod" Classes="primary" Padding="16,8" MinWidth="76"
+                        Content="{loc:Tr String.Content.Type.Mod}" Click="TypeTab_OnClick" Tag="0"/>
+                <Button x:Name="TabResourcePack" Classes="base" Padding="16,8" MinWidth="76"
+                        Content="{loc:Tr String.Content.Type.ResourcePack}" Click="TypeTab_OnClick" Tag="1"/>
+                <Button x:Name="TabShader" Classes="base" Padding="16,8" MinWidth="76"
+                        Content="{loc:Tr String.Content.Type.Shader}" Click="TypeTab_OnClick" Tag="2"/>
+                <Button x:Name="TabModpack" Classes="base" Padding="16,8" MinWidth="76"
+                        Content="{loc:Tr String.Content.Type.Modpack}" Click="TypeTab_OnClick" Tag="3"/>
+            </StackPanel>
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-            <ComboBox x:Name="TypeCombo" Width="130" SelectedIndex="0">
-                <ComboBoxItem Content="{loc:Tr String.Content.Type.Modpack}" />
-                <ComboBoxItem Content="{loc:Tr String.Content.Type.ResourcePack}" />
-                <ComboBoxItem Content="{loc:Tr String.Content.Type.Shader}" />
-            </ComboBox>
-            <TextBox Grid.Column="1" x:Name="SearchBox" PlaceholderText="{loc:Tr String.ModDownload.Search}" />
-            <Button Grid.Column="2" Classes="primary" Content="{loc:Tr String.ModDownload.Search}" Click="Search_OnClick" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{loc:Tr String.Content.TargetInstance}" Classes="caption"
+                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox x:Name="InstanceCombo" Width="190">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name, Mode=OneWay}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
         </Grid>
 
-        <Border Grid.Row="2" Classes="card" Padding="0" ClipToBounds="True">
-            <Grid RowDefinitions="*,Auto">
-                <ListBox x:Name="ResultList" Background="Transparent" BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <Border Classes="card" Padding="12" Margin="6,4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                    <StackPanel Spacing="3">
-                                        <TextBlock Classes="h2" Text="{Binding Title, Mode=OneWay}" />
-                                        <TextBlock Classes="muted" Text="{Binding Description, Mode=OneWay}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Classes="caption" Text="{Binding SummaryText, Mode=OneWay}" />
-                                    </StackPanel>
-                                    <Button Grid.Column="1" Classes="base" VerticalAlignment="Center"
-                                            Content="{loc:Tr String.Help.OpenExternal}"
-                                            Tag="{Binding WebUrl, Mode=OneWay}" Click="OpenWeb_OnClick" />
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <TextBlock Grid.Row="1" x:Name="StatusText" Classes="caption" Margin="14,10"
-                           Text="{loc:Tr String.ModDownload.Searching}" />
+        <!-- ══ 搜索与筛选 ══ -->
+        <Grid Grid.Row="1" Margin="0,0,0,12" RowDefinitions="Auto,Auto">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto">
+                <TextBox Grid.Column="0" x:Name="SearchBox"/>
+                <Button Grid.Column="1" Classes="primary" Content="{loc:Tr String.Content.Search}"
+                        Margin="10,0,0,0" Padding="20,8" Click="Search_OnClick"/>
+                <Button Grid.Column="2" Classes="base" Content="{loc:Tr String.Content.OpenWeb}"
+                        Margin="8,0,0,0" Padding="14,8" Click="OpenWeb_OnClick"/>
             </Grid>
-        </Border>
+
+            <!-- 筛选行：MC 版本 + 加载器。筛选后对应版本成为推荐 -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0" Spacing="8">
+                <TextBlock Text="{loc:Tr String.Content.FilterGameVersion}" Classes="caption" VerticalAlignment="Center"/>
+                <ComboBox x:Name="GameVersionCombo" Width="130">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Mode=OneWay}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="{loc:Tr String.Content.FilterLoader}" Classes="caption"
+                           VerticalAlignment="Center" Margin="6,0,0,0"/>
+                <ComboBox x:Name="LoaderCombo" Width="130">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Mode=OneWay}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <CheckBox x:Name="MatchInstanceCheck" Content="{loc:Tr String.Content.MatchInstance}"
+                          VerticalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- ══ 主体：左列表 / 右详情 ══ -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,14,1.15*">
+
+            <!-- 左：搜索结果 -->
+            <Border Grid.Column="0" Classes="card" Padding="12">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <TextBlock Grid.Row="0" x:Name="ResultCountText" Classes="caption" Margin="0,0,0,10"/>
+
+                    <ListBox Grid.Row="1" x:Name="ResultList" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,4" ColumnDefinitions="Auto,*">
+                                    <Border Grid.Column="0" Width="38" Height="38" CornerRadius="8"
+                                            Background="{DynamicResource Brush.AccentSoft}" Margin="0,0,10,0">
+                                        <TextBlock Text="📦" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" FontSize="13"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Description, Mode=OneWay}" FontSize="10.5" Margin="0,2,0,0"
+                                                   Foreground="{DynamicResource Brush.ForegroundSecondary}"
+                                                   TextTrimming="CharacterEllipsis" MaxHeight="30"/>
+                                        <TextBlock Text="{Binding DownloadsText, Mode=OneWay}" FontSize="10" Margin="0,3,0,0"
+                                                   Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                        <Button Classes="base" Content="{loc:Tr String.Content.PrevPage}" Padding="14,6" Click="PrevPage_OnClick"/>
+                        <TextBlock x:Name="PageText" VerticalAlignment="Center" Classes="caption" Margin="12,0"/>
+                        <Button Classes="base" Content="{loc:Tr String.Content.NextPage}" Padding="14,6" Click="NextPage_OnClick"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 右：详情 -->
+            <Border Grid.Column="2" Classes="card" Padding="16">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Row="0">
+                        <TextBlock x:Name="DetailTitle" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="DetailEmptyHint" Classes="caption"
+                                   Text="{loc:Tr String.Content.SelectHint}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                        <StackPanel>
+                            <!-- 光影加载器状态条（仅光影类型显示） -->
+                            <Border x:Name="ShaderLoaderBar" Classes="card" Padding="10" Margin="0,0,0,12"
+                                    IsVisible="False" Background="{DynamicResource Brush.CardHover}">
+                                <StackPanel>
+                                    <TextBlock x:Name="ShaderLoaderText" TextWrapping="Wrap" FontSize="12"/>
+                                    <Button x:Name="ShaderLoaderAction" Classes="primary"
+                                            Margin="0,8,0,0" Padding="14,6" HorizontalAlignment="Left"
+                                            Click="ShaderLoaderAction_OnClick"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock x:Name="DetailMeta" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                            <!-- 按 MC 版本分组的下拉框：点进去列出该 MC 版本下所有模组版本 -->
+                            <TextBlock Text="{loc:Tr String.Content.GameVersionGroup}" Classes="caption" Margin="0,4,0,6"/>
+                            <ComboBox x:Name="GameVersionGroupCombo" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayName, Mode=OneWay}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <TextBlock Text="{loc:Tr String.Content.VersionList}" Classes="caption" Margin="0,12,0,6"/>
+                            <ListBox x:Name="VersionList" MaxHeight="180" Background="Transparent">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,3">
+                                            <TextBlock Text="{Binding Display, Mode=OneWay}" FontSize="12"/>
+                                            <TextBlock Text="{Binding LoadersText, Mode=OneWay}" FontSize="10"
+                                                       Foreground="{DynamicResource Brush.ForegroundMuted}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <!-- 依赖（整合包没有依赖，会自动隐藏） -->
+                            <TextBlock x:Name="DependencyLabel" Text="{loc:Tr String.Content.Dependencies}"
+                                       Classes="caption" Margin="0,12,0,6"/>
+                            <ListBox x:Name="DependencyList" MaxHeight="110" Background="Transparent">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock FontSize="11.5" TextWrapping="Wrap"
+                                                   Text="{Binding Line, Mode=OneWay}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,14,0,0" Spacing="10">
+                        <Button x:Name="InstallButton" Classes="primary"
+                                Content="{loc:Tr String.Content.Install}" Padding="20,8" Click="Install_OnClick"/>
+                        <Button Classes="base" Content="{loc:Tr String.Content.OpenProjectWeb}"
+                                Padding="14,8" Click="OpenProjectWeb_OnClick"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LPML.App.Avalonia.Views.LaunchProgressWindow"
+        Title="启动中"
+        Width="520" Height="430"
+        CanResize="False"
+        SystemDecorations="None"
+        WindowStartupLocation="CenterScreen"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True">
+    <Border Background="{DynamicResource Brush.Window}"
+            CornerRadius="14"
+            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+            x:Name="Root">
+        <Grid Margin="26,22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <TextBlock Text="启动游戏" FontWeight="SemiBold" FontSize="18"/>
+                <TextBlock x:Name="VersionText" Text="—" Classes="caption" Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Margin="0,20,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock x:Name="Icon1" Text="○" FontSize="15" Width="24" VerticalAlignment="Center"/>
+                    <StackPanel>
+                        <TextBlock Text="检查并补全文件" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="Detail1" Text="" Classes="caption" FontSize="11" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock x:Name="Icon2" Text="○" FontSize="15" Width="24" VerticalAlignment="Center"/>
+                    <StackPanel>
+                        <TextBlock Text="登录账户" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="Detail2" Text="" Classes="caption" FontSize="11" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock x:Name="Icon3" Text="○" FontSize="15" Width="24" VerticalAlignment="Center"/>
+                    <StackPanel>
+                        <TextBlock Text="准备启动" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="Detail3" Text="" Classes="caption" FontSize="11" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                    <TextBlock x:Name="Icon4" Text="○" FontSize="15" Width="24" VerticalAlignment="Center"/>
+                    <StackPanel>
+                        <TextBlock Text="游戏启动中" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="Detail4" Text="" Classes="caption" FontSize="11" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <ProgressBar x:Name="DepBar" Height="5" Margin="26,0,0,0"
+                             Minimum="0" Maximum="100" Value="0" IsVisible="False"/>
+                <TextBlock x:Name="DepSpeed" Text="" Classes="caption" FontSize="11"
+                           Margin="26,6,0,0" IsVisible="False"/>
+
+                <Border x:Name="LogBox" Margin="26,6,0,0" Padding="10" CornerRadius="8"
+                        Background="{DynamicResource Brush.Card}" IsVisible="False">
+                    <TextBlock x:Name="LogTail" Text="" FontSize="10.5" FontFamily="Consolas"
+                               TextWrapping="Wrap" Foreground="{DynamicResource Brush.ForegroundSecondary}"/>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="base" Padding="18,8" Content="查看完整日志" Click="OpenFullLog_OnClick"/>
+                <Button Classes="base" Padding="18,8" Content="取消" Click="Cancel_OnClick"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.ModpackInstallPage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,22,28,28">
+        <StackPanel Spacing="14">
+
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="{loc:Tr String.Modpack.InstallTitle}"/>
+                <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Tr String.Modpack.InstallSubtitle}"/>
+            </StackPanel>
+
+            <!-- 整合包概览 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock x:Name="PackTitle" Text="—" FontWeight="SemiBold" FontSize="19"/>
+                    <TextBlock x:Name="PackMeta" Text="—" Classes="caption" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 保存名称 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.Install.SaveName}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{loc:Tr String.Modpack.NameHint}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <TextBox x:Name="NameBox"/>
+                    <TextBlock x:Name="NameWarning" Text="" Classes="caption" Foreground="{DynamicResource Brush.Danger}"
+                               Margin="0,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 版本 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.Modpack.Version}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{loc:Tr String.Modpack.VersionHint}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                    <TextBlock Text="{loc:Tr String.Modpack.GameVersion}" Classes="caption" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="GameVersionCombo" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="{loc:Tr String.Modpack.PackVersion}" Classes="caption" Margin="0,0,0,6"/>
+                    <ListBox x:Name="VersionList" MaxHeight="180" Background="Transparent">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,3">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"/>
+                                    <TextBlock Classes="caption" Text="{Binding VersionNumber}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Text="{loc:Tr String.Modpack.Loader}" Classes="caption" Margin="0,14,0,6"/>
+                    <ComboBox x:Name="LoaderCombo" Width="220" HorizontalAlignment="Left"/>
+                    <TextBlock x:Name="LoaderHintText" Classes="caption" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock x:Name="StatusText" Text="" Classes="caption" TextWrapping="Wrap"/>
+
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Button Classes="primary" x:Name="ConfirmButton" Content="{loc:Tr String.Modpack.Install}"
+                        Padding="22,10" Click="Confirm_OnClick"/>
+                <Button Classes="base" Content="{loc:Tr String.Multi.Back}" Padding="22,9" Click="Back_OnClick"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

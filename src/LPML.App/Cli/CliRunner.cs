@@ -805,7 +805,11 @@ public sealed partial class CliRunner
         Console.WriteLine(@"LPML — " + Lang.T("String.Cli.HelpTitle"));
         Console.WriteLine();
         Console.WriteLine($@"  {Lang.T("String.Cli.HelpUsage")}
-    LPML.exe --cli [选项]
+    LPML.exe -cli [选项]
+
+  {Lang.T("String.Cli.HelpModes")}
+    -cli                       {Lang.T("String.Cli.HelpModeCli")}
+    -wincli                    {Lang.T("String.Cli.HelpModeWinCli")}
 
   {Lang.T("String.Cli.HelpOptions")}
     --instance <名称/ID>       {Lang.T("String.Cli.HelpInstance")}
@@ -835,11 +839,12 @@ public sealed partial class CliRunner
     /?                         {Lang.T("String.Cli.HelpHelp")}
 
   {Lang.T("String.Cli.HelpExamples")}
-    LPML.exe --cli --list
-    LPML.exe --cli -i 我的生存服 -a Steve
-    LPML.exe --cli -i 服务端 --log-only
-    LPML.exe --cli -i 服务端 --input-only
-    LPML.exe --cli -v 1.21.4 --arch arm64 --yes");
+    LPML.exe -cli --list
+    LPML.exe -cli -i 我的生存服 -a Steve
+    LPML.exe -cli -i 服务端 --log-only
+    LPML.exe -cli -i 服务端 --input-only
+    LPML.exe -cli -v 1.21.4 --arch arm64 --yes
+    LPML.exe -wincli -i 我的生存服");
         Console.WriteLine();
         Console.WriteLine(Lang.T("String.Cli.HelpMore"));
     }

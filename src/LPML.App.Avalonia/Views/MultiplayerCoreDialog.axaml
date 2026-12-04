@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LPML.App.Avalonia.Localization"
+        x:Class="LPML.App.Avalonia.Views.MultiplayerCoreDialog"
+        Title="{loc:Tr String.Multi.Configure}"
+        Width="560" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Brush.Window}">
+    <ScrollViewer MaxHeight="720">
+        <StackPanel Margin="22" Spacing="0">
+            <TextBlock Text="{loc:Tr String.Multi.CoreTitle}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+            <TextBlock Text="{loc:Tr String.Multi.ConfigureHint}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+            <TextBlock Text="{loc:Tr String.Multi.PackageUrl}" Classes="caption" Margin="0,0,0,6"/>
+            <TextBox x:Name="UrlBox" Margin="0,0,0,12"/>
+
+            <TextBlock Text="{loc:Tr String.Multi.VersionOverride}" Classes="caption" Margin="0,0,0,6"/>
+            <TextBox x:Name="VersionBox" Margin="0,0,0,12"/>
+
+            <TextBlock Text="{loc:Tr String.Multi.Checksum}" Classes="caption" Margin="0,0,0,6"/>
+            <TextBox x:Name="ChecksumBox" Margin="0,0,0,10"/>
+            <CheckBox x:Name="VerifyCheck" Content="{loc:Tr String.Multi.VerifyChecksum}" IsChecked="True" Margin="0,0,0,12"/>
+            <CheckBox x:Name="MetadataCheck" Content="{loc:Tr String.Multi.OnlineMetadata}" IsChecked="True" Margin="0,0,0,16"/>
+
+            <TextBlock Text="{loc:Tr String.Multi.ExternalCorePath}" Classes="caption" Margin="0,0,0,6"/>
+            <TextBox x:Name="ExternalBox" Margin="0,0,0,4"/>
+            <TextBlock Text="{loc:Tr String.Multi.ExternalCorePathHint}" Classes="caption"
+                       TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+            <TextBlock Text="{loc:Tr String.Multi.CustomNodes}" Classes="caption" Margin="0,0,0,6"/>
+            <TextBox x:Name="NodesBox" AcceptsReturn="True" Height="62" Margin="0,0,0,4"/>
+            <TextBlock Text="{loc:Tr String.Multi.CustomNodesHint}" Classes="caption"
+                       TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+            <TextBlock Text="{loc:Tr String.Multi.FixedRoomCode}" Classes="caption" Margin="0,0,0,6"/>
+            <TextBox x:Name="FixedCodeBox" Margin="0,0,0,4"/>
+            <TextBlock Text="{loc:Tr String.Multi.FixedRoomCodeHint}" Classes="caption"
+                       TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+            <TextBlock Text="{loc:Tr String.Multi.PlayerName}" Classes="caption" Margin="0,0,0,6"/>
+            <TextBox x:Name="PlayerBox" Margin="0,0,0,16"/>
+
+            <Border Padding="12" CornerRadius="8" Background="{DynamicResource Brush.Card}"
+                    BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" Margin="0,0,0,16">
+                <TextBlock Text="{loc:Tr String.Multi.Copyright}" Classes="caption" TextWrapping="Wrap"/>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                <Button Classes="base" Content="{loc:Tr String.Main.Cancel}" Padding="20,9" Click="Cancel_OnClick"/>
+                <Button Classes="primary" Content="{loc:Tr String.Main.Save}" Padding="20,9" Click="Save_OnClick"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

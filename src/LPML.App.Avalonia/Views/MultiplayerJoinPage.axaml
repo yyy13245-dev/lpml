@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:LPML.App.Avalonia.Localization"
+             x:Class="LPML.App.Avalonia.Views.MultiplayerJoinPage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,20,28,28" Spacing="0">
+            <!-- 第一步：输入邀请码 -->
+            <Border Classes="card" Margin="0,0,0,16">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="1" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush.Accent}"
+                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Tr String.Multi.EnterCode}" FontSize="15" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBlock Text="{loc:Tr String.Multi.EnterCodeHint}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                    <Grid ColumnDefinitions="*,12,Auto">
+                        <TextBox Grid.Column="0" x:Name="CodeBox" FontFamily="Consolas, Menlo, monospace" FontSize="15"/>
+                        <Button Grid.Column="2" Classes="primary" x:Name="JoinButton"
+                                Content="{loc:Tr String.Multi.JoinRoom}" Padding="22,9" Click="Join_OnClick"/>
+                    </Grid>
+                    <TextBlock x:Name="JoinStatusText" Margin="0,10,0,0" FontSize="12"
+                               Foreground="{DynamicResource Brush.ForegroundMuted}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="RestartPanel" Margin="0,0,0,16" Padding="12" IsVisible="False"
+                    CornerRadius="8" Background="{DynamicResource Brush.Window}"
+                    BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="RestartStatusText" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <Button x:Name="RestartButton" Classes="base" HorizontalAlignment="Left"
+                            Content="{loc:Tr String.Multi.RestartCore}" Padding="16,8" Click="RestartCore_OnClick"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 第二步：选择实例 + 一键进入 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="2" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource Brush.Accent}"
+                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Tr String.Multi.OneClickEnter}" FontSize="15" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <TextBlock Text="{loc:Tr String.Multi.OneClickHint}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,14"/>
+
+                    <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Classes="primary" Content="{loc:Tr String.Multi.OneClickEnter}" Margin="0,12,0,0"
+                            HorizontalAlignment="Left" Padding="18,9" Click="LaunchJoin_OnClick"/>
+
+                    <Border x:Name="JoinNotice" Margin="0,14,0,0" Padding="12" CornerRadius="8"
+                            Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Border}"
+                            BorderThickness="1">
+                        <TextBlock x:Name="JoinNoticeText" Classes="caption" TextWrapping="Wrap"/>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <Button Classes="base" Content="{loc:Tr String.Multi.Back}" Margin="0,14,0,0"
+                    Padding="22,9" HorizontalAlignment="Left" Click="Back_OnClick"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

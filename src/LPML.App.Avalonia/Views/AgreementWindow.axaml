@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LPML.App.Avalonia.Localization"
+        x:Class="LPML.App.Avalonia.Views.AgreementWindow"
+        Title="LPML"
+        Width="820" Height="620"
+        MinWidth="640" MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Brush.Window}">
+
+    <Border Margin="18" Padding="20" CornerRadius="16"
+            Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="h1" Text="{loc:Tr String.Agreement.Title}" />
+                <TextBlock Classes="muted" Text="{loc:Tr String.Agreement.Subtitle}" TextWrapping="Wrap" />
+                <TextBlock Classes="caption" Text="{loc:Tr String.Agreement.Version}" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="0,16,0,0">
+                <TextBlock x:Name="BodyText" TextWrapping="Wrap" FontSize="13"
+                           Foreground="{DynamicResource Brush.Foreground}" />
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,18,0,0">
+                <Button Classes="base" Content="{loc:Tr String.Agreement.Decline}" Click="Decline_OnClick" />
+                <Button Classes="primary" Content="{loc:Tr String.Agreement.Accept}" Click="Accept_OnClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

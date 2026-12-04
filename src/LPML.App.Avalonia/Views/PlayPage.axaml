@@ -3,23 +3,34 @@
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.PlayPage">
 
-    <ScrollViewer>
-        <StackPanel Margin="24" Spacing="18">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,20,28,28" Spacing="0">
+            <TextBlock Classes="h1" Text="{loc:Tr String.Play.Title}" />
+            <TextBlock Classes="muted" Text="{loc:Tr String.Play.Subtitle}" Margin="0,4,0,20" />
 
-            <StackPanel Spacing="4">
-                <TextBlock Classes="h1" Text="{loc:Tr String.Play.Title}" />
-                <TextBlock Classes="muted" Text="{loc:Tr String.Play.Subtitle}" />
-            </StackPanel>
+            <Grid ColumnDefinitions="2.2*,1*">
 
-            <Grid ColumnDefinitions="*,320" ColumnSpacing="16">
+                <!-- 主卡片：实例信息 / 选择 / 静音 / 启动 -->
+                <Border Grid.Column="0" Classes="card" Margin="0,0,16,0">
+                    <StackPanel>
 
-                <!-- 主卡片：实例 / 账户 / 内存 / 启动 -->
-                <Border Grid.Column="0" Classes="card" Padding="20">
-                    <StackPanel Spacing="16">
+                        <Grid ColumnDefinitions="Auto,*">
+                            <Border Grid.Column="0" Width="56" Height="56" CornerRadius="16"
+                                    Background="{DynamicResource Brush.AccentSoft}">
+                                <TextBlock Text="🎮" FontSize="26" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center" Spacing="3">
+                                <TextBlock x:Name="InstanceNameText" Classes="h2"
+                                           Text="{loc:Tr String.Play.NoInstance}" />
+                                <TextBlock x:Name="InstanceDetailText" Classes="caption"
+                                           Text="{loc:Tr String.Play.CreateInstanceFirst}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
 
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="6">
-                            <StackPanel Spacing="6">
-                                <TextBlock Classes="caption" Text="{loc:Tr String.Instance.Title}" />
+                        <Grid Margin="0,22,0,0" ColumnDefinitions="*,16,*">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="caption" Text="{loc:Tr String.Play.Instance}" />
                                 <ComboBox x:Name="InstanceCombo" HorizontalAlignment="Stretch"
                                           SelectionChanged="InstanceCombo_OnSelectionChanged">
                                     <ComboBox.ItemTemplate>
@@ -29,7 +40,7 @@
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="6">
+                            <StackPanel Grid.Column="2" Spacing="6">
                                 <TextBlock Classes="caption" Text="{loc:Tr String.Play.Account}" />
                                 <ComboBox x:Name="AccountCombo" HorizontalAlignment="Stretch"
                                           SelectionChanged="AccountCombo_OnSelectionChanged">
@@ -42,53 +53,68 @@
                             </StackPanel>
                         </Grid>
 
-                        <TextBlock x:Name="InstanceMeta" Classes="muted" />
+                        <Border Height="1" Background="{DynamicResource Brush.Border}" Margin="0,22,0,18" />
 
-                        <Border Height="1" Background="{DynamicResource Brush.Border}" />
-
-                        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto"
-                              ColumnSpacing="12" RowSpacing="6">
-                            <TextBlock Classes="caption" Text="{loc:Tr String.Play.Account}" />
-                            <TextBlock Grid.Column="1" Classes="caption" Text="{loc:Tr String.Play.Memory}" />
-                            <TextBlock Grid.Row="1" x:Name="AccountText" Classes="h2" />
-                            <TextBlock Grid.Row="1" Grid.Column="1" x:Name="MemoryText" Classes="h2" />
+                        <!-- 一键静音：按下直接把 options.txt 里的音量写成 0 -->
+                        <Grid Margin="0,0,0,4" ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0" Spacing="3">
+                                <TextBlock Text="{loc:Tr String.Play.MuteButton}" FontSize="13" />
+                                <TextBlock Text="{loc:Tr String.Play.MuteButtonHint}" Classes="caption"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" x:Name="MuteButton" Classes="base" VerticalAlignment="Center"
+                                    Padding="18,8" Content="{loc:Tr String.Play.MuteAction}"
+                                    Click="MuteButton_OnClick" />
                         </Grid>
 
-                        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                            <Button x:Name="LaunchButton" Classes="primary"
-                                    Content="{loc:Tr String.Play.Launch}" Click="OnLaunchClick" />
-                            <TextBlock x:Name="LaunchHint" Classes="caption" VerticalAlignment="Center" />
-                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,18,0,0">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="8">
+                                <TextBlock x:Name="StatusText" Text="{loc:Tr String.Play.Ready}" FontSize="13"
+                                           TextWrapping="Wrap" />
+                                <ProgressBar x:Name="LaunchProgress" Height="6" Margin="0,0,60,0"
+                                             Minimum="0" Maximum="1" Value="0" IsVisible="False" />
+                            </StackPanel>
+                            <Button Grid.Column="1" x:Name="LaunchButton" Classes="primary"
+                                    Content="{loc:Tr String.Play.Launch}" FontSize="16" Padding="34,14"
+                                    HorizontalAlignment="Right" Click="LaunchButton_OnClick" />
+                        </Grid>
 
                     </StackPanel>
                 </Border>
 
-                <!-- 右侧信息卡 -->
-                <StackPanel Grid.Column="1" Spacing="12">
+                <!-- 侧栏：快捷信息 -->
+                <StackPanel Grid.Column="1" Spacing="14">
                     <Border Classes="card">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="h2" Text="{loc:Tr String.Play.Runtime}" />
-                            <TextBlock x:Name="JavaText" Classes="muted" TextWrapping="Wrap" />
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="{loc:Tr String.Play.Runtime}" FontSize="14" FontWeight="SemiBold" />
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+                                <TextBlock Grid.Row="0" Grid.Column="0" Classes="caption"
+                                           Text="{loc:Tr String.Play.GameDir}" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" x:Name="DirText" FontSize="11.5"
+                                           TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Classes="caption" Text="Java" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="JavaText" FontSize="11.5"
+                                           TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Classes="caption"
+                                           Text="{loc:Tr String.Play.Mirror}" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="MirrorText" FontSize="11.5"
+                                           TextAlignment="Right" TextTrimming="CharacterEllipsis" />
+                            </Grid>
                         </StackPanel>
                     </Border>
+
                     <Border Classes="card">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="h2" Text="{loc:Tr String.Play.GameDir}" />
-                            <TextBlock x:Name="DirText" Classes="muted" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
-                    <Border Classes="card">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="h2" Text="{loc:Tr String.Play.Mirror}" />
-                            <TextBlock x:Name="MirrorText" Classes="muted" TextWrapping="Wrap" />
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="caption" Text="{loc:Tr String.Play.Memory}" />
+                            <TextBlock x:Name="MemoryText" Classes="h2" />
+                            <TextBlock x:Name="LaunchHint" Classes="caption" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
-
             </Grid>
 
             <!-- 快捷操作：这里顺便验证卡片的悬停 / 按下反馈 -->
-            <StackPanel Spacing="10">
+            <StackPanel Spacing="10" Margin="0,18,0,0">
                 <TextBlock Classes="h2" Text="{loc:Tr String.Play.QuickActions}" />
                 <WrapPanel Orientation="Horizontal">
                     <Border Classes="card" Width="186" Margin="0,0,12,12"

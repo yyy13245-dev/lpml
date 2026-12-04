@@ -1,0 +1,45 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LPML.App.Avalonia.Views.NoticeWindow"
+        Title="LPML"
+        Width="460" MinHeight="200" MaxHeight="620"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        SystemDecorations="None"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent">
+    <Border Background="{DynamicResource Brush.Window}"
+            CornerRadius="14"
+            BorderBrush="{DynamicResource Brush.Border}"
+            BorderThickness="1">
+        <Grid Margin="24,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题行：图标 + 标题（与 WPF 版同一套符号，不播放系统提示音） -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal" x:Name="TitleBar">
+                <TextBlock x:Name="IconText" Text="ℹ" FontSize="20" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock x:Name="TitleText" Text="LPML" FontSize="16" FontWeight="SemiBold"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" Margin="0,14,0,0" MaxHeight="380"
+                          VerticalScrollBarVisibility="Auto">
+                <TextBlock x:Name="MessageText" Text="" FontSize="13.5" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Brush.ForegroundSecondary}" LineHeight="21"/>
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"
+                        Spacing="10" Margin="0,18,0,0">
+                <Button x:Name="NoButton" Classes="base" Padding="18,8" IsVisible="False"
+                        Content="取消" Click="No_OnClick"/>
+                <Button x:Name="OkButton" Classes="primary" Padding="20,8"
+                        Content="确定" Click="Ok_OnClick"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

@@ -771,6 +771,10 @@
     <!-- ══ 命令行模式 ══ -->
     <sys:String x:Key="String.Cli.HelpTitle">命令行模式</sys:String>
     <sys:String x:Key="String.Cli.HelpUsage">用法</sys:String>
+    <sys:String x:Key="String.Cli.HelpModes">启动方式</sys:String>
+    <sys:String x:Key="String.Cli.HelpModeCli">在当前 CMD / 终端里运行命令行，不另开窗口</sys:String>
+    <sys:String x:Key="String.Cli.HelpModeWinCli">旧版：单独开一个命令行窗口（仅 Windows）</sys:String>
+    <sys:String x:Key="String.Cli.WinCliWindowsOnly">-wincli 只在 Windows 上可用；请改用 -cli。</sys:String>
     <sys:String x:Key="String.Cli.HelpOptions">选项</sys:String>
     <sys:String x:Key="String.Cli.HelpInstance">指定实例（名称或 ID，支持模糊匹配）</sys:String>
     <sys:String x:Key="String.Cli.HelpVersion">直接按版本启动（不经过实例）</sys:String>

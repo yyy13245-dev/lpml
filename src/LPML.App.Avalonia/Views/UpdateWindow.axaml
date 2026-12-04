@@ -1,0 +1,91 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LPML.App.Avalonia.Localization"
+        x:Class="LPML.App.Avalonia.Views.UpdateWindow"
+        Title="LPML" Width="740" Height="640" MinWidth="580" MinHeight="460"
+        WindowStartupLocation="CenterOwner" CanResize="False"
+        Background="{DynamicResource Brush.Window}">
+
+    <Grid Margin="26,22" RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto">
+
+        <!-- 标题行 -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal">
+            <TextBlock Text="⬆" FontSize="22" VerticalAlignment="Center" Margin="0,0,10,0"
+                       Foreground="{DynamicResource Brush.Accent}"/>
+            <TextBlock x:Name="TitleText" FontSize="18" FontWeight="SemiBold"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <Border Margin="12,0,0,0" Padding="8,3" CornerRadius="8" VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.AccentSoft}">
+                <TextBlock x:Name="LevelText" FontSize="11" Foreground="{DynamicResource Brush.Accent}"/>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Margin="0,8,0,14">
+            <TextBlock x:Name="MetaText" FontSize="12.5" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+            <TextBlock Text="{loc:Tr String.Update.VerifyHint}" FontSize="11" TextWrapping="Wrap"
+                       Margin="0,4,0,0" Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+        </StackPanel>
+
+        <!-- 更新说明（Markdown 正文） -->
+        <Border Grid.Row="2" Classes="card" Padding="18,10">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="DocHost"/>
+            </ScrollViewer>
+        </Border>
+
+        <!-- 下载线路 -->
+        <Grid Grid.Row="3" Margin="0,14,0,0" ColumnDefinitions="Auto,*">
+            <TextBlock Grid.Column="0" Text="{loc:Tr String.Update.LineLabel}"
+                       VerticalAlignment="Center" Classes="caption"/>
+            <ComboBox Grid.Column="1" x:Name="LineCombo" Margin="12,0,0,0"
+                      HorizontalAlignment="Left" Width="260" SelectedIndex="0">
+                <ComboBoxItem Content="{loc:Tr String.Update.LineAuto}"/>
+                <ComboBoxItem Content="{loc:Tr String.Update.LineDirect}"/>
+                <ComboBoxItem Content="{loc:Tr String.Update.LineProxy}"/>
+            </ComboBox>
+        </Grid>
+
+        <!-- 更新包类型：自动跟随当前安装，也可手动换 -->
+        <StackPanel Grid.Row="4" Margin="0,10,0,0">
+            <Grid ColumnDefinitions="Auto,*">
+                <TextBlock Grid.Column="0" Text="{loc:Tr String.Update.PackageLabel}"
+                           VerticalAlignment="Center" Classes="caption"/>
+                <ComboBox Grid.Column="1" x:Name="PackageCombo" Margin="12,0,0,0"
+                          HorizontalAlignment="Left" Width="260" SelectedIndex="0">
+                    <ComboBoxItem Content="{loc:Tr String.Update.PackageAuto}"/>
+                    <ComboBoxItem Content="{loc:Tr String.Settings.UpdatePackageRuntime}"/>
+                    <ComboBoxItem Content="{loc:Tr String.Settings.UpdatePackageNoRuntime}"/>
+                </ComboBox>
+            </Grid>
+            <TextBlock x:Name="RuntimeInfoText" FontSize="11" TextWrapping="Wrap"
+                       Margin="0,4,0,0" Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+        </StackPanel>
+
+        <!-- 状态与进度 -->
+        <StackPanel Grid.Row="5" Margin="0,12,0,0">
+            <TextBlock x:Name="StatusText" FontSize="12" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Brush.ForegroundSecondary}"/>
+            <ProgressBar x:Name="ProgressBar" Height="6" Margin="0,8,0,0" IsVisible="False"
+                         Minimum="0" Maximum="1" Value="0"/>
+        </StackPanel>
+
+        <!-- 按钮 -->
+        <Grid Grid.Row="6" Margin="0,18,0,0" ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="MandatoryHint" Grid.Column="0" VerticalAlignment="Center" FontSize="11"
+                       TextWrapping="Wrap" IsVisible="False" Margin="0,0,12,0"
+                       Foreground="{DynamicResource Brush.ForegroundMuted}"
+                       Text="{loc:Tr String.Update.MandatoryHint}"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                <Button x:Name="DetailsButton" Classes="base" Padding="16,8"
+                        Content="{loc:Tr String.Update.Details}" Click="Details_OnClick"/>
+                <Button x:Name="ReleaseButton" Classes="base" Padding="16,8"
+                        Content="{loc:Tr String.Update.ReleasePage}" Click="Release_OnClick"/>
+                <Button x:Name="LaterButton" Classes="base" Padding="18,8"
+                        Content="{loc:Tr String.Update.Later}" Click="Later_OnClick"/>
+                <Button x:Name="UpdateButton" Classes="primary" Padding="20,8"
+                        Content="{loc:Tr String.Update.UpdateNow}" Click="Update_OnClick"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

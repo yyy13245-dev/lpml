@@ -2,45 +2,97 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.MultiplayerPage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,20,28,28" Spacing="0">
+            <TextBlock Text="{loc:Tr String.Multi.Title}" Classes="h1"/>
+            <TextBlock Text="{loc:Tr String.Multi.Subtitle}" Classes="muted" Margin="0,4,0,14"/>
 
-    <ScrollViewer>
-        <StackPanel Margin="24" Spacing="14">
-
-            <StackPanel Spacing="4">
-                <TextBlock Classes="h1" Text="{loc:Tr String.Multi.Title}" />
-                <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Tr String.Multi.Subtitle}" />
-            </StackPanel>
-
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.Multi.CoreTitle}" />
-                    <TextBlock Classes="muted" TextWrapping="Wrap" Text="{loc:Tr String.Multi.CoreSubtitle}" />
-                    <TextBlock x:Name="CoreStatus" Classes="muted" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Classes="primary" Content="{loc:Tr String.Multi.DownloadCore}" Click="Install_OnClick" />
-                        <Button Classes="base" Content="{loc:Tr String.Multi.UninstallCore}" Click="Uninstall_OnClick" />
-                    </StackPanel>
-                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Tr String.Multi.LocalOnlyNote}" />
+            <!-- 版权标注：陶瓦 AGPL 例外条款要求在通过 HTTP API 集成时于界面明显处标识 -->
+            <Border Classes="card" Background="{DynamicResource Brush.AccentSoft}"
+                    BorderBrush="{DynamicResource Brush.Accent}" BorderThickness="1" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.Multi.Copyright}" FontSize="12" TextWrapping="Wrap"/>
+                    <TextBlock Text="{loc:Tr String.Multi.HmclCompat}" Classes="caption" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <TextBlock Text="{loc:Tr String.Multi.HmclNotice}" Classes="caption"
+                               TextWrapping="Wrap" Margin="0,4,0,0"/>
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.Multi.ActionTitle}" />
-                    <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Tr String.Multi.CreateRoomHint}" />
-                    <TextBlock Classes="caption" Text="{loc:Tr String.Account.PlayerName}" />
-                    <TextBox x:Name="PlayerBox" />
-                    <TextBlock Classes="caption" Text="{loc:Tr String.Multi.RoomCode}" />
-                    <TextBox x:Name="RoomBox" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Classes="base" Content="{loc:Tr String.Multi.CreateRoom}" Click="Create_OnClick" />
-                        <Button Classes="base" Content="{loc:Tr String.Avalonia.GenerateCode}" Click="Generate_OnClick" />
-                        <Button Classes="base" Content="{loc:Tr String.Multi.JoinRoom}" Click="Join_OnClick" />
+            <!-- 1. 联机核心：下载 / 状态 -->
+            <Border Classes="card" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.Multi.CoreTitle}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <TextBlock Text="{loc:Tr String.Multi.CoreSubtitle}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="DefaultRouteText" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                    <TextBlock Text="{loc:Tr String.Multi.DefaultRouteHint}" Classes="caption"
+                               TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Border Grid.Column="0" x:Name="CoreDot" Width="10" Height="10" CornerRadius="5"
+                                Background="{DynamicResource Brush.ForegroundMuted}" Margin="0,0,10,0"
+                                VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="CoreStatusText" Text="{loc:Tr String.Multi.StatusUnknown}"
+                                       FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock x:Name="CoreVersionText" Text="" FontSize="11"
+                                       Foreground="{DynamicResource Brush.ForegroundMuted}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="base" x:Name="CoreConfigureButton" Content="{loc:Tr String.Multi.Configure}"
+                                    Padding="16,8" Click="CoreConfigure_OnClick"/>
+                            <Button Classes="primary" x:Name="CoreActionButton" Content="{loc:Tr String.Multi.DownloadCore}"
+                                    Padding="18,8" Click="CoreAction_OnClick"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid x:Name="CoreProgressBorder" Margin="0,14,0,0" ColumnDefinitions="*,Auto" IsVisible="False">
+                        <ProgressBar x:Name="CoreProgressBar" Height="8" Minimum="0" Maximum="100" Value="0"/>
+                        <TextBlock Grid.Column="1" x:Name="CoreProgressText" Margin="10,0,0,0" FontSize="11"
+                                   VerticalAlignment="Center" Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+                    </Grid>
+                    <TextBlock x:Name="CoreErrorText" Margin="0,10,0,0" FontSize="12"
+                               Foreground="{DynamicResource Brush.ForegroundMuted}" TextWrapping="Wrap" IsVisible="False"/>
+
+                    <StackPanel x:Name="CoreRestartRow" Orientation="Horizontal" Margin="0,10,0,0" IsVisible="False">
+                        <Button Classes="base" x:Name="CoreRestartButton" Content="{loc:Tr String.Multi.RestartCore}"
+                                Padding="16,8" Click="CoreRestart_OnClick"/>
+                        <TextBlock x:Name="CoreRestartHint" Classes="caption" VerticalAlignment="Center"
+                                   Margin="12,0,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <TextBlock x:Name="HintText" Classes="caption" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
 
+            <!-- 2. 创建 / 加入房间 -->
+            <Border Classes="card">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.Multi.ActionTitle}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <TextBlock Text="{loc:Tr String.Multi.ActionSubtitle}" Classes="caption" TextWrapping="Wrap" Margin="0,0,0,16"/>
+
+                    <Grid ColumnDefinitions="*,16,*">
+                        <Border Grid.Column="0" Classes="card" Background="{DynamicResource Brush.Window}">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Tr String.Multi.CreateRoom}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Tr String.Multi.CreateRoomHint}" Classes="caption"
+                                           TextWrapping="Wrap" Margin="0,6,0,14"/>
+                                <Button Classes="primary" Content="{loc:Tr String.Multi.GoCreate}"
+                                        HorizontalAlignment="Left" Padding="22,9" Click="GoCreate_OnClick"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Classes="card" Background="{DynamicResource Brush.Window}">
+                            <StackPanel>
+                                <TextBlock Text="{loc:Tr String.Multi.JoinRoom}" FontSize="15" FontWeight="SemiBold"/>
+                                <TextBlock Text="{loc:Tr String.Multi.JoinRoomHint}" Classes="caption"
+                                           TextWrapping="Wrap" Margin="0,6,0,14"/>
+                                <Button Classes="primary" Content="{loc:Tr String.Multi.GoJoin}"
+                                        HorizontalAlignment="Left" Padding="22,9" Click="GoJoin_OnClick"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{loc:Tr String.Multi.LocalOnlyNote}" Classes="caption" Margin="2,14,0,0" TextWrapping="Wrap"/>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

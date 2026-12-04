@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LPML.App.Avalonia.Views.ToastWindow"
+        Title="LPML"
+        SizeToContent="WidthAndHeight"
+        MinWidth="200" MaxWidth="420"
+        CanResize="False"
+        SystemDecorations="None"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ShowActivated="False"
+        Focusable="False"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent">
+    <Border Background="{DynamicResource Brush.Card}"
+            CornerRadius="8" Padding="14,10"
+            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal">
+            <ProgressBar x:Name="Ring" Width="16" Height="16" Margin="0,0,10,0"
+                         IsIndeterminate="True" VerticalAlignment="Center"
+                         Minimum="0" Maximum="100"/>
+            <TextBlock x:Name="Glyph" Text="✓" FontSize="13" Margin="0,0,10,0"
+                       VerticalAlignment="Center" IsVisible="False"
+                       Foreground="{DynamicResource Brush.Accent}"/>
+            <TextBlock x:Name="Text" FontSize="12" VerticalAlignment="Center"
+                       TextWrapping="Wrap" MaxWidth="340"
+                       Foreground="{DynamicResource Brush.Foreground}"/>
+        </StackPanel>
+    </Border>
+</Window>

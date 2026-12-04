@@ -2,69 +2,71 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.AboutPage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,20,28,28">
+            <TextBlock Classes="h1" Text="{loc:Tr String.About.Title}"/>
+            <TextBlock Classes="muted" Text="{loc:Tr String.About.Subtitle}" Margin="0,4,0,20"/>
 
-    <ScrollViewer>
-        <StackPanel Margin="24" Spacing="14">
-
-            <StackPanel Spacing="4">
-                <TextBlock Classes="h1" Text="{loc:Tr String.About.Title}" />
-                <TextBlock Classes="muted" Text="{loc:Tr String.About.Subtitle}" />
-            </StackPanel>
-
-            <Border Classes="card" Padding="18">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18">
-                    <Border Width="64" Height="64" CornerRadius="18" Background="{DynamicResource Brush.Accent}">
+            <Border Classes="card" Margin="0,0,0,14">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0" Width="64" Height="64" CornerRadius="18" Background="{DynamicResource Brush.Accent}">
                         <TextBlock Text="L" FontSize="30" FontWeight="Bold" Foreground="White"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
-                    <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="LPML" FontSize="22" FontWeight="SemiBold" />
-                        <TextBlock Classes="muted" Text="{loc:Tr String.About.FullName}" />
-                        <TextBlock Classes="caption" x:Name="VersionText" />
-                        <TextBlock Classes="caption" Text="Avalonia UI · .NET 10" />
+                    <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="LPML" FontSize="22" FontWeight="SemiBold"/>
+                        <TextBlock Classes="muted" Text="{loc:Tr String.About.FullName}" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="VersionText" Classes="muted" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="8">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.About.PortableTitle}" />
-                    <TextBlock Classes="muted" TextWrapping="Wrap"
-                               Text="{loc:Tr String.About.LegalBody}" />
+            <Border Classes="card" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.About.PortableTitle}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,10"/>
+                    <TextBlock x:Name="PortableLine1" Classes="muted" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="PortableLine2" Classes="muted" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="PortableLine3" Classes="muted" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="PortableLine4" Classes="muted" TextWrapping="Wrap" Margin="0,6,0,0"/>
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="8">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.About.DataLocation}" />
-                    <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
-                        <TextBlock Classes="caption" Text="{loc:Tr String.About.RootDir}" />
-                        <TextBlock Grid.Column="1" x:Name="RootText" Classes="muted" TextWrapping="Wrap" />
+            <Border Classes="card" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.About.DataLocation}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,10"/>
+                    <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <TextBlock Classes="caption" Text="{loc:Tr String.About.RootDir}"/>
+                        <TextBlock Grid.Column="1" x:Name="RootText" FontSize="12" TextWrapping="Wrap"/>
 
-                        <TextBlock Grid.Row="1" Classes="caption" Text="{loc:Tr String.About.GameDir}" />
-                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="GameDirText" Classes="muted" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="1" Classes="caption" Text="{loc:Tr String.About.GameDir}" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="GameDirText" FontSize="12"
+                                   TextWrapping="Wrap" Margin="0,8,0,0"/>
 
-                        <TextBlock Grid.Row="2" Classes="caption" Text="{loc:Tr String.About.CacheDir}" />
-                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="CacheDirText" Classes="muted" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="2" Classes="caption" Text="{loc:Tr String.About.CacheDir}" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="CacheDirText" FontSize="12"
+                                   TextWrapping="Wrap" Margin="0,8,0,0"/>
 
-                        <TextBlock Grid.Row="3" Classes="caption" Text="{loc:Tr String.About.LogDir}" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="LogDirText" Classes="muted" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="3" Classes="caption" Text="{loc:Tr String.About.LogDir}" Margin="0,8,0,0"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="LogDirText" FontSize="12"
+                                   TextWrapping="Wrap" Margin="0,8,0,0"/>
                     </Grid>
-                    <Button Classes="base" HorizontalAlignment="Left" Margin="0,6,0,0"
-                            Content="{loc:Tr String.About.OpenRoot}" Click="OpenRoot_OnClick" />
+                    <Button Classes="base" Content="{loc:Tr String.About.OpenRoot}" Margin="0,14,0,0"
+                            Padding="18,9" HorizontalAlignment="Left" Click="OpenRoot_OnClick"/>
                 </StackPanel>
             </Border>
 
-            <Border Classes="card" Padding="18">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Text="{loc:Tr String.About.LegalTitle}" />
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button Classes="base" Content="{loc:Tr String.About.ViewLicense}" Click="ViewLicense_OnClick" />
-                        <Button Classes="base" Content="{loc:Tr String.Cli.CmdDisclaimer}" Click="ViewDisclaimer_OnClick" />
+            <Border Classes="card" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{loc:Tr String.About.LegalTitle}" FontWeight="SemiBold" FontSize="15" Margin="0,0,0,10"/>
+                    <TextBlock Text="{loc:Tr String.About.LegalBody}" TextWrapping="Wrap" Classes="muted"/>
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,14,0,0">
+                        <Button Classes="base" Content="{loc:Tr String.About.ViewLicense}"
+                                Padding="18,9" Click="ViewLicense_OnClick"/>
+                        <Button Classes="base" Content="{loc:Tr String.Cli.CmdDisclaimer}"
+                                Padding="18,9" Click="ViewDisclaimer_OnClick"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
-
         </StackPanel>
     </ScrollViewer>
 </UserControl>

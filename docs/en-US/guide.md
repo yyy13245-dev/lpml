@@ -248,12 +248,14 @@ Interface language (applies instantly, no restart), log level, TEMP policy, and 
 
 ## 8. Command Line
 
-Launching with `--cli` enters command-line mode with no window:
+Launching with `-cli` enters command-line mode inside the current CMD / terminal window: no extra window, and the screen is cleared before the escape-code layout is drawn.
+
+> **Why a console window flashes on Windows**: interactive CMD does not wait for GUI-subsystem programs, so `-cli` could never own the window. The Windows executable therefore uses the console subsystem; the cost is a brief console window when the GUI is launched, released immediately afterwards. Linux / macOS have no subsystem concept: `./LPML -cli` simply runs in the current shell.
 
 > On the first run (including one-shot queries such as `--list` / `--help`) the full *User Agreement & Disclaimer* is displayed. Only `是` / `我同意` / `同意` / `yes` accepts it; any other input closes the CLI. Consent is shared with the GUI and stored in `launcher.json`.
 
 ```
-LPML.exe --cli [options]
+LPML.exe -cli [options]
 
   --instance, -i <name/ID>   Use an instance
   --version,  -v <version>   Launch by version directly
@@ -264,15 +266,18 @@ LPML.exe --cli [options]
   --help                     Help
 ```
 
-With no options, an **interactive shell** opens in its own console window; the fixed bottom hint only mentions `help`:
+With no options, an **interactive shell** opens in the current CMD window; the fixed bottom hint only mentions `help`:
 type `help` for the full command list (about 50 commands covering instances, accounts, version installs, mods,
 downloads, Java, settings and docs). Common ones are `ls`, `launch <instance>`, `quit` and `clear`.
 
 Once the game starts, the same window becomes the **game REPL**: game logs scroll above, the input line stays usable.
 The same command set remains available (type `help`); unrecognized input is forwarded to the game.
 
-One-shot queries such as `--list` and `--help` do not open a separate window; their output goes to the current cmd
-so it can be copied or redirected. When output is redirected, the interactive UI falls back to plain line input.
+One-shot queries such as `--list` and `--help` also run in the current window and skip the screen clear, so their output
+can be copied or redirected directly.
+
+Use `-wincli` for the old behaviour (a separate console window with exclusive input); it is Windows only.
+`--cli` / `--console` / `--nogui` remain aliases of `-cli`. When output is redirected, the interactive UI falls back to plain line input.
 
 ---
 

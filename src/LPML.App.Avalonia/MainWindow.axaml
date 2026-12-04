@@ -1,160 +1,158 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="using:LPML.App.Avalonia.Localization"
+        xmlns:views="using:LPML.App.Avalonia.Views"
         x:Class="LPML.App.Avalonia.MainWindow"
         Title="LPML"
-        Width="1120" Height="720"
-        MinWidth="920" MinHeight="600"
+        Width="1180" Height="760"
+        MinWidth="1000" MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource Brush.Window}">
+        WindowDecorations="None"
+        Background="Transparent">
 
-    <Grid ColumnDefinitions="220,*">
-
-        <!-- 侧边导航：与 WPF 版同一分区顺序，未移植的入口先不放，避免点进去是空壳 -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource Brush.Sidebar}"
-                BorderBrush="{DynamicResource Brush.Border}"
-                BorderThickness="0,0,1,0">
-            <Grid RowDefinitions="Auto,*,Auto" Margin="14">
-
-                <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,4,0,18">
-                    <Border Width="22" Height="22" CornerRadius="7" Background="{DynamicResource Brush.Accent}">
-                        <TextBlock Text="L" FontSize="12" FontWeight="Bold"
-                                   Foreground="{DynamicResource Brush.AccentForeground}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
-                    <TextBlock Text="LPML" Classes="h2" VerticalAlignment="Center" />
-                </StackPanel>
-
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Spacing="4">
-                        <Button x:Name="NavPlay" Classes="nav active" Tag="play" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="▶" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Play.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <TextBlock Classes="caption" Margin="12,10,0,2" Text="{loc:Tr String.Instance.Title}" />
-                        <Button x:Name="NavInstances" Classes="nav" Tag="instances" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="🧩" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Instance.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavFolders" Classes="nav" Tag="folders" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="📁" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Nav.Folders}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavMods" Classes="nav" Tag="mods" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="🧰" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Mod.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavInstanceSettings" Classes="nav" Tag="instancesettings" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="⚙" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Nav.InstanceSettings}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavContent" Classes="nav" Tag="content" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="🌐" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Content.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavMultiplayer" Classes="nav" Tag="multiplayer" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="🔗" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Multi.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavDownload" Classes="nav" Tag="download" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="⬇" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Download.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavLoader" Classes="nav" Tag="loader" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="🧩" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Download.TabLoader}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavModDownload" Classes="nav" Tag="moddownload" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="🧩" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.ModDownload.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavTasks" Classes="nav" Tag="tasks" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="📋" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Task.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavAccounts" Classes="nav" Tag="accounts" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="👤" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Account.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <TextBlock Classes="caption" Margin="12,10,0,2" Text="{loc:Tr String.Settings.Title}" />
-                        <Button x:Name="NavLog" Classes="nav" Tag="logs" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="📜" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Log.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavHelp" Classes="nav" Tag="help" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="📖" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Help.Nav}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavAbout" Classes="nav" Tag="about" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="ℹ" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.About.Title}" />
-                            </StackPanel>
-                        </Button>
-                        <Button x:Name="NavSettings" Classes="nav" Tag="settings" Click="OnNavClick"
-                                >
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock Text="⚙" Width="18" TextAlignment="Center" />
-                                <TextBlock Text="{loc:Tr String.Settings.Title}" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-                </ScrollViewer>
-
-                <StackPanel Grid.Row="2" Spacing="2">
-                    <TextBlock x:Name="VersionText" Classes="caption" />
-                    <TextBlock x:Name="ThemeText" Classes="caption" />
-                </StackPanel>
-
+    <Border CornerRadius="16" Background="{DynamicResource Brush.Window}" ClipToBounds="True">
+        <Grid>
+            <!-- 背景层：用户壁纸 + 暗色蒙层，和 WPF 版同一观感 -->
+            <Grid x:Name="BackgroundLayer" IsVisible="False">
+                <Image x:Name="BackgroundImage" Stretch="UniformToFill" Opacity="0.55" />
+                <Rectangle x:Name="GlassTint" Fill="{DynamicResource Brush.AccentSoft}" />
+                <Rectangle Fill="{DynamicResource Brush.Window}" Opacity="0.35" />
             </Grid>
-        </Border>
 
-        <ContentControl Grid.Column="1" x:Name="PageHost" />
+            <Grid RowDefinitions="40,*">
+                <!-- ── 标题栏：自绘，双击最大化，右侧重启/最小化/最大化/关闭 ── -->
+                <Grid x:Name="TitleBar" Background="Transparent" PointerPressed="TitleBar_OnPointerPressed">
+                    <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <Border Width="20" Height="20" CornerRadius="6" Background="{DynamicResource Brush.Accent}" Margin="0,0,10,0" />
+                        <TextBlock Text="LPML" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource Brush.Foreground}" />
+                        <TextBlock Text="Launcher" Margin="6,0,0,0" FontSize="12" Foreground="{DynamicResource Brush.ForegroundMuted}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0">
+                        <Button Classes="icon" Content="↻" Click="Restart_OnClick" ToolTip.Tip="{loc:Tr String.Main.Restart}" />
+                        <Button Classes="icon" Content="—" Click="Minimize_OnClick" ToolTip.Tip="{loc:Tr String.Main.Minimize}" />
+                        <Button Classes="icon" Content="□" Click="Maximize_OnClick" ToolTip.Tip="{loc:Tr String.Main.Maximize}" />
+                        <Button Classes="icon" Content="✕" Click="Close_OnClick" ToolTip.Tip="{loc:Tr String.Main.Close}" />
+                    </StackPanel>
+                </Grid>
 
-    </Grid>
+                <!-- ── 主体：一级导航 / 二级分区（二级覆盖整页） ── -->
+                <Grid Grid.Row="1">
+                    <!-- ── 一级 ── -->
+                    <Grid x:Name="Level1" ColumnDefinitions="236,*">
+                        <Border Grid.Column="0" Background="{DynamicResource Brush.Card}"
+                                BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,1,0"
+                                CornerRadius="16,0,0,0">
+                            <Grid RowDefinitions="*,Auto">
+                                <ListBox Grid.Row="0" x:Name="NavList" Margin="10,10,10,0"
+                                         SelectionChanged="NavList_OnSelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="4,3">
+                                                <TextBlock Text="{Binding Icon}" FontSize="15" Width="24" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Title}" FontSize="13.5" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <!-- 账户入口：点击后进入账户二级界面 -->
+                                <Button Grid.Row="1" x:Name="AccountEntry" Margin="10,6,10,12" Padding="10"
+                                        HorizontalContentAlignment="Stretch" Classes="base" Click="AccountEntry_OnClick">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Grid.Column="0" Width="34" Height="34" CornerRadius="17"
+                                                Background="{DynamicResource Brush.AccentSoft}">
+                                            <TextBlock Text="👤" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="AccountName" Text="{loc:Tr String.Main.NoAccount}" FontWeight="SemiBold" FontSize="13" />
+                                            <TextBlock x:Name="AccountType" Text="{loc:Tr String.Main.OfflineMode}" FontSize="11" Classes="caption" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                            </Grid>
+                        </Border>
+
+                        <ContentControl x:Name="PageHost" Grid.Column="1" />
+                    </Grid>
+
+                    <!-- ── 二级分区：整页覆盖，左上角返回 ── -->
+                    <Grid x:Name="Level2" IsVisible="False" Background="{DynamicResource Brush.Window}" ColumnDefinitions="236,*">
+                        <Border Grid.Column="0" Background="{DynamicResource Brush.Card}"
+                                BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,1,0">
+                            <Grid RowDefinitions="Auto,*">
+                                <Button Grid.Row="0" x:Name="BackButton" Margin="12,12,12,6" Padding="12,8"
+                                        HorizontalContentAlignment="Left" Classes="base" Click="Back_OnClick">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="←" FontSize="14" Margin="0,0,8,0" />
+                                        <TextBlock x:Name="BackText" Text="{loc:Tr String.Main.Back}" FontSize="13" />
+                                    </StackPanel>
+                                </Button>
+                                <ListBox Grid.Row="1" x:Name="SubNavList" Margin="12,4,12,12"
+                                         SelectionChanged="SubNavList_OnSelectionChanged">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="4,3">
+                                                <TextBlock Text="{Binding Icon}" FontSize="15" Width="24" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Title}" FontSize="13.5" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+                        <ContentControl x:Name="SubPageHost" Grid.Column="1" />
+                    </Grid>
+
+                    <!-- ── 任务：有下载任务时才出现 ── -->
+                    <Button x:Name="TaskButton" HorizontalAlignment="Right" VerticalAlignment="Top"
+                            Margin="0,14,28,0" Padding="16,9" Classes="base" FontSize="12.5"
+                            FontWeight="SemiBold" IsVisible="False" Click="TaskButton_OnClick">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="⟳" FontSize="13" Margin="0,0,7,0" />
+                            <TextBlock x:Name="TaskButtonText" Text="{loc:Tr String.Task.Title}" />
+                        </StackPanel>
+                    </Button>
+                    <Border x:Name="TaskPanel" IsVisible="False" HorizontalAlignment="Right" Width="420"
+                            Margin="0,52,0,0" Background="{DynamicResource Brush.Window}">
+                        <views:TaskCenterPage x:Name="TaskCenterView" />
+                    </Border>
+
+                    <!-- ── 结束游戏：有运行实例才出现 ── -->
+                    <Border x:Name="SessionPanel" IsVisible="False" HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom" Margin="0,0,28,96" Width="330" Padding="16"
+                            CornerRadius="14" Background="{DynamicResource Brush.Card}"
+                            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{loc:Tr String.Main.EndGamePanel}" FontWeight="SemiBold" FontSize="14" />
+                            <TextBlock Text="{loc:Tr String.Main.EndGamePanelHint}" Classes="caption" TextWrapping="Wrap" />
+                            <ListBox x:Name="SessionList" MaxHeight="220">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="2,4">
+                                            <TextBlock Text="{Binding InstanceName}" FontWeight="SemiBold" FontSize="13" />
+                                            <TextBlock Text="{Binding DetailText}" FontSize="11" Classes="caption" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                <Button Classes="base" Content="{loc:Tr String.Main.EndGameCancel}" Padding="14,7" Click="EndGameCancel_OnClick" />
+                                <Button Classes="primary" Content="{loc:Tr String.Main.EndSelected}" Padding="14,7" Click="EndSelectedGame_OnClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ── 全局悬浮：开始游戏 ── -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,28">
+                        <Button x:Name="CloseGameButton" IsVisible="False" Margin="0,0,10,0" Padding="18,15"
+                                Classes="base" FontSize="13.5" FontWeight="SemiBold" Click="CloseGameButton_OnClick"
+                                Content="{loc:Tr String.Main.EndGame}" />
+                        <Button x:Name="StartGameButton" Padding="30,15" Classes="primary" FontSize="14.5"
+                                FontWeight="SemiBold" Click="StartGame_OnClick"
+                                Content="{loc:Tr String.Main.StartGame}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
 </Window>

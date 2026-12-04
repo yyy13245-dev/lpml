@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:LPML.App.Avalonia.Localization"
+        x:Class="LPML.App.Avalonia.Views.JavaArchWindow"
+        Title="{loc:Tr String.Java.Arch.Title}" Width="460" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Brush.Window}">
+
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock Classes="caption" TextWrapping="Wrap" Text="{loc:Tr String.Java.Arch.Hint}"/>
+        <ListBox x:Name="ArchList" MaxHeight="220"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,6,0,0">
+            <Button Classes="base" Content="{loc:Tr String.Msg.Common.Cancel}" Padding="18,7" Click="Cancel_OnClick"/>
+            <Button Classes="primary" Content="{loc:Tr String.Msg.Common.OK}" Padding="18,7" Click="Confirm_OnClick"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

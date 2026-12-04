@@ -2,47 +2,140 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.TaskCenterPage">
+    <Border Background="{DynamicResource Brush.Window}"
+            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1,0,0,0">
+        <Grid RowDefinitions="Auto,*,Auto">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24" RowSpacing="12">
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Classes="h1" Text="{loc:Tr String.Task.Title}" />
-            <TextBlock Classes="muted" Text="{loc:Tr String.Task.Subtitle}" />
-        </StackPanel>
-
-        <Border Grid.Row="1" Classes="card" Padding="16">
-            <StackPanel Spacing="8">
+            <!-- 标题 -->
+            <Border Grid.Row="0" Padding="18,14" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock x:Name="StatusText" Classes="muted" />
-                    <TextBlock x:Name="SpeedText" Classes="caption" Grid.Column="1" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+                        <TextBlock Text="📋" FontSize="15"/>
+                        <TextBlock Text="{loc:Tr String.Task.Title}" FontWeight="SemiBold" FontSize="15"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="icon" Content="✕" Padding="8,4" FontSize="12"
+                            Click="Close_OnClick"/>
                 </Grid>
-                <ProgressBar x:Name="Progress" Height="8" Minimum="0" Maximum="1" Value="0" />
-            </StackPanel>
-        </Border>
+            </Border>
 
-        <Border Grid.Row="2" Classes="card" Padding="0" ClipToBounds="True">
-            <ListBox x:Name="TaskList" Background="Transparent" BorderThickness="0"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Border Classes="card" Padding="12" Margin="6,4">
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <StackPanel Spacing="3">
-                                    <TextBlock Classes="h2" Text="{Binding Title, Mode=OneWay}" />
-                                    <TextBlock Classes="caption" Text="{Binding Kind, Mode=OneWay}" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Classes="caption" VerticalAlignment="Center"
-                                           Text="{Binding StartedText, Mode=OneWay}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </Border>
+            <Grid Grid.Row="1" RowDefinitions="Auto,*">
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
-            <Button Classes="base" Content="{loc:Tr String.Task.Pause}" Click="Pause_OnClick" />
-            <Button Classes="base" Content="{loc:Tr String.Task.Cancel}" Click="Cancel_OnClick" />
-            <Button Classes="base" Content="{loc:Tr String.Task.Clear}" Click="Clear_OnClick" />
-        </StackPanel>
-    </Grid>
+                <!-- 任务列表 -->
+                <ScrollViewer Grid.Row="0" MaxHeight="240" Padding="12,12,12,0"
+                              VerticalScrollBarVisibility="Auto">
+                    <ListBox x:Name="TaskList" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="12,10" Margin="0,0,0,6" CornerRadius="6"
+                                        Background="{DynamicResource Brush.CardHover}">
+                                    <StackPanel>
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding Title, Mode=OneWay}"
+                                                       FontSize="13" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Summary, Mode=OneWay}"
+                                                       FontSize="11" Margin="10,0,0,0"
+                                                       Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0"
+                                                    IsVisible="{Binding ShowRepairChip, Mode=OneWay}">
+                                            <Border Padding="6,2" CornerRadius="4"
+                                                    Background="{DynamicResource Brush.AccentSoft}">
+                                                <TextBlock Text="{loc:Tr String.Task.KindRepair}" FontSize="10.5"
+                                                           Foreground="{DynamicResource Brush.ForegroundSecondary}"/>
+                                            </Border>
+                                            <TextBlock Text="{loc:Tr String.Task.RepairCardHint}" FontSize="10.5"
+                                                       Foreground="{DynamicResource Brush.ForegroundMuted}"
+                                                       Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <ProgressBar Height="4" Margin="0,7,0,0" Minimum="0" Maximum="1"
+                                                     Value="{Binding Progress, Mode=OneWay}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </ScrollViewer>
+
+                <!-- 选中任务的详情：总进度 + 步骤 + 文件 -->
+                <ScrollViewer Grid.Row="1" Padding="12" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Name="DetailTitle" Text="—" FontWeight="SemiBold" FontSize="13.5"
+                                   TextWrapping="Wrap"/>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock x:Name="DetailSummary" Text="—" FontSize="12" TextWrapping="Wrap"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" x:Name="DetailPercent" Text="0%" FontSize="12"
+                                       Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+                        </Grid>
+                        <ProgressBar x:Name="DetailBar" Height="6" Minimum="0" Maximum="1" Value="0"/>
+
+                        <TextBlock x:Name="StepLabel" Text="" Classes="caption" Margin="0,6,0,0" IsVisible="False"/>
+                        <ItemsControl x:Name="StepHost">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
+                                        <TextBlock Grid.Column="0" Text="{Binding Icon, Mode=OneWay}"
+                                                   FontSize="11" Margin="0,0,6,0"/>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Name, Mode=OneWay}" FontSize="12"/>
+                                            <TextBlock Text="{Binding Detail, Mode=OneWay}" FontSize="10.5"
+                                                       Foreground="{DynamicResource Brush.ForegroundMuted}"
+                                                       TextWrapping="Wrap"
+                                                       IsVisible="{Binding HasDetail, Mode=OneWay}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding StatusText, Mode=OneWay}"
+                                                   FontSize="10.5" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Brush.ForegroundSecondary}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock x:Name="FileLabel" Text="" Classes="caption" Margin="0,6,0,0" IsVisible="False"/>
+                        <ItemsControl x:Name="FileHost">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid ColumnDefinitions="*,64,Auto" Margin="0,2">
+                                        <TextBlock Grid.Column="0" Text="{Binding Name, Mode=OneWay}" FontSize="11.5"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <ProgressBar Grid.Column="1" Height="3" Minimum="0" Maximum="1"
+                                                     Value="{Binding Progress, Mode=OneWay}" VerticalAlignment="Center"
+                                                     Margin="6,0"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding StatusText, Mode=OneWay}"
+                                                   FontSize="10.5" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <Border Grid.Row="2" Padding="12" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="0,1,0,0">
+                <StackPanel Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="PauseButton" Classes="base" Padding="12,6"
+                                Content="{loc:Tr String.Task.Pause}" Click="Pause_OnClick"/>
+                        <Button x:Name="ResumeButton" Classes="base" Padding="12,6"
+                                Content="{loc:Tr String.Task.Resume}" Click="Resume_OnClick"/>
+                        <Button Classes="base" Padding="12,6"
+                                Content="{loc:Tr String.Task.Cancel}" Click="Cancel_OnClick"/>
+                        <Button Classes="base" Padding="12,6"
+                                Content="{loc:Tr String.Task.Clear}" Click="Clear_OnClick"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="base" Padding="12,6"
+                                Content="{loc:Tr String.Task.Retry}" Click="Retry_OnClick"/>
+                        <Button Classes="base" Padding="12,6"
+                                Content="{loc:Tr String.Task.Redownload}" Click="Redownload_OnClick"/>
+                        <TextBlock x:Name="ActionText" Text="" Classes="caption" VerticalAlignment="Center"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
 </UserControl>

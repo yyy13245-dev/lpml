@@ -346,12 +346,14 @@ BMCLAPI 偶尔不稳定属正常现象。想换个源：设置 → 下载源，�
 
 ## 八、命令行模式
 
-带 `--cli` 参数启动时进入命令行模式，不创建窗口：
+带 `-cli` 参数启动时进入命令行模式：直接接管当前的 CMD / 终端窗口，不另开新窗口；启动时先清屏，再用转义码把固定分区画出来。
+
+> **Windows 上双击会闪一下黑框**：交互式 CMD 不会等待 GUI 子系统程序，`-cli` 要独占窗口就必须用控制台子系统，代价是双击启动图形界面时先闪一下控制台窗口（程序启动后立刻释放）。Linux / macOS 没有子系统概念，`./LPML -cli` 天然在当前 bash 里运行。
 
 > 第一次使用（包括 `--list` / `--help` 等一次性查询）会先完整显示《用户协议与免责声明》。只有输入 `是` / `我同意` / `同意` / `yes` 才会继续；输入其他内容会直接退出命令行。同意状态与图形界面共用，记录在 `launcher.json`。
 
 ```
-LPML.exe --cli [选项]
+LPML.exe -cli [选项]
 
   --instance, -i <名称/ID>   指定实例
   --version,  -v <版本ID>    直接按版本启动
@@ -362,14 +364,16 @@ LPML.exe --cli [选项]
   --help                     帮助
 ```
 
-不带任何选项时进入**交互式 shell**，会单独打开一个控制台窗口，底部常驻提示只保留 `help`：
+不带任何选项时进入**交互式 shell**，界面就在当前 CMD 窗口里，底部常驻提示只保留 `help`：
 输入 `help` 查看完整命令表（约 50 条，覆盖实例、账户、版本安装、模组、下载、Java、设置与文档），
 常用的有 `ls` 列实例、`launch <实例名>` 启动游戏、`quit` 退出、`clear` 清空日志区。
 
 游戏启动成功后，同一个窗口接着变成**游戏 REPL**：上半区滚动显示游戏日志，底部输入行继续可用。
 同一套命令仍可使用，输入 `help` 查看；未识别的输入原样转发给游戏进程。
 
-`--list`、`--help` 这类一次性查询不会另开窗口，结果直接输出在当前 cmd 里，可以复制或重定向。
+`--list`、`--help` 这类一次性查询同样复用当前窗口，且不会清屏，结果可以直接复制或重定向。
+
+需要旧行为（单独弹出一个命令行窗口、独占输入）时用 `-wincli`，它只有 Windows 才能运行；`--cli` / `--console` / `--nogui` 仍作为 `-cli` 的别名保留。
 若输出被重定向到文件，交互界面会自动退化为普通的逐行输入。
 
 ---
@@ -706,12 +710,14 @@ var x = 1;
 **安全**：所有解压都做 Zip Slip 校验，含 `../../` 的条目会被拦截并记日志，不会写到实例目录外。
 
 ### 命令行模式
-不带参数双击 → 正常图形界面；带 `--cli` → 命令行模式（不创建窗口）。
+不带参数双击 → 正常图形界面；带 `-cli` → 命令行模式（接管当前 CMD 窗口，不另开窗口）。
+
+> **Windows 上双击会闪一下黑框**：交互式 CMD 不会等待 GUI 子系统程序，回车后提示符立刻回来抢键盘输入，`-cli` 就无法独占窗口。所以 Windows 版可执行文件采用控制台子系统，代价是双击启动图形界面时先闪一下控制台窗口（`Main` 第一件事就是把它释放掉）。Linux / macOS 没有子系统概念，`./LPML -cli` 天然在当前 bash 里运行、shell 会等它结束，两个平台命令完全一致。
 
 > **首次使用同样要同意协议**：命令行模式第一次启动（包括 `--list` / `--help` 等一次性查询）会完整显示《用户协议与免责声明》，只有输入 `是` / `我同意` / `同意` / `yes` 才会继续；输入其他内容、直接回车或无法读取输入时，命令行会直接退出。同意状态与图形界面共用，记录在 `launcher.json` 的 `AcceptedAgreementVersion`，不会上传。
 
 ```
-LPML.exe --cli [选项]
+LPML.exe -cli [选项]
 
 选项
   --instance, -i <名称/ID>   指定实例（支持模糊匹配）
@@ -727,11 +733,12 @@ LPML.exe --cli [选项]
   --help           帮助
 ```
 
-- **不带任何选项 → 启动器 shell**：单独打开一个控制台窗口，底部常驻提示只保留 `help`。
+- **不带任何选项 → 启动器 shell**：直接在当前 CMD 窗口里运行（启动时先清屏，再用转义码画出固定分区），底部常驻提示只保留 `help`。
   输入 `help` 查看完整命令表（实例、账户、版本安装、模组、下载、Java、设置、文档等约 50 条命令），
   常用的是 `ls` 列实例、`launch <实例名>` 启动游戏、`quit` 退出、`clear` 清屏。
   游戏启动后同一个窗口切换为游戏 REPL，输入行继续可用。
-  `--list` / `--help` 等一次性查询不另开窗口，结果直接输出在当前 cmd 里
+  `--list` / `--help` 等一次性查询同样在当前窗口输出，且不会清屏，可直接复制或重定向
+- **旧版窗口模式**：`-wincli` 单独弹出一个命令行窗口并独占输入（仅 Windows 可用）；`--cli` / `--console` / `--nogui` 仍是 `-cli` 的别名
 - **中文不乱码**：控制台代码页统一设为 UTF-8（65001），退出时还原父 cmd 的原代码页
 - **日志打到控制台**：启动器自身日志按 `[时间] [级别] [来源] 消息` 格式输出；
   REPL 运行时改投日志区，不会冲掉上下分区
@@ -1625,12 +1632,14 @@ Interface language (applies instantly, no restart), log level, TEMP policy, and 
 
 ## 8. Command Line
 
-Launching with `--cli` enters command-line mode with no window:
+Launching with `-cli` enters command-line mode inside the current CMD / terminal window: no extra window, and the screen is cleared before the escape-code layout is drawn.
+
+> **Why a console window flashes on Windows**: interactive CMD does not wait for GUI-subsystem programs, so `-cli` could never own the window. The Windows executable therefore uses the console subsystem; the cost is a brief console window when the GUI is launched, released immediately afterwards. Linux / macOS have no subsystem concept: `./LPML -cli` simply runs in the current shell.
 
 > On the first run (including one-shot queries such as `--list` / `--help`) the full *User Agreement & Disclaimer* is displayed. Only `是` / `我同意` / `同意` / `yes` accepts it; any other input closes the CLI. Consent is shared with the GUI and stored in `launcher.json`.
 
 ```
-LPML.exe --cli [options]
+LPML.exe -cli [options]
 
   --instance, -i <name/ID>   Use an instance
   --version,  -v <version>   Launch by version directly
@@ -1641,15 +1650,18 @@ LPML.exe --cli [options]
   --help                     Help
 ```
 
-With no options, an **interactive shell** opens in its own console window; the fixed bottom hint only mentions `help`:
+With no options, an **interactive shell** opens in the current CMD window; the fixed bottom hint only mentions `help`:
 type `help` for the full command list (about 50 commands covering instances, accounts, version installs, mods,
 downloads, Java, settings and docs). Common ones are `ls`, `launch <instance>`, `quit` and `clear`.
 
 Once the game starts, the same window becomes the **game REPL**: game logs scroll above, the input line stays usable.
 The same command set remains available (type `help`); unrecognized input is forwarded to the game.
 
-One-shot queries such as `--list` and `--help` do not open a separate window; their output goes to the current cmd
-so it can be copied or redirected. When output is redirected, the interactive UI falls back to plain line input.
+One-shot queries such as `--list` and `--help` also run in the current window and skip the screen clear, so their output
+can be copied or redirected directly.
+
+Use `-wincli` for the old behaviour (a separate console window with exclusive input); it is Windows only.
+`--cli` / `--console` / `--nogui` remain aliases of `-cli`. When output is redirected, the interactive UI falls back to plain line input.
 
 ---
 
@@ -2119,8 +2131,11 @@ P2P multiplayer powered by [Terracotta](https://burningtnt.github.io/Terracotta/
 - Modpack import: Modrinth `.mrpack`, HMCL / MultiMC / Curse exports, plus **Modrinth online search**
 - Full launch-parameter control: memory, GC, JVM args, env vars, priority, window size, direct connect
 - Integrity check and one-click repair; launch command preview
-- **Command-line mode** (`--cli`) with an interactive REPL that forwards MC logs.
+- **Command-line mode** (`-cli`, running inside the current CMD / terminal window) with an interactive REPL that forwards MC logs.
+
+  > **Why a console window flashes on Windows**: interactive CMD does not wait for GUI-subsystem programs, so the prompt returns at once and competes for keyboard input — `-cli` could never own the window. The Windows executable therefore uses the console subsystem, at the cost of a brief console window on GUI launch (released as the first thing in `Main`). Linux / macOS have no subsystem concept: `./LPML -cli` runs in the current shell, which waits for it.
   First CLI run (including one-shot queries) shows the full user agreement; only `是` / `我同意` / `同意` / `yes` accepts it, any other input closes the CLI. The fixed bottom hint only mentions `help`; type `help` for the full command list (about 50 commands).
+  `-wincli` keeps the legacy behaviour of opening a separate console window (Windows only); `--cli` remains an alias of `-cli`.
 - Log archive: `lpml.log` is packed into `oldlog1.zip` at startup, older archives shift down, max 5 kept
 - Numbered logs: `[#0042] [22:05:42] [Info ] [Java] ...`
 

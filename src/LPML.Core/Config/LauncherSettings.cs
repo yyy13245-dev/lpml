@@ -539,7 +539,7 @@ public sealed class UpdateSettings
 
     /// <summary>启动器记录的当前更新序号；只有清单 num 严格更大才认为有更新。</summary>
     /// <remarks>
-    /// 全新安装从 <see cref="LPML.Core.Update.ReleaseInfo.Num"/> 起步（0.1.02 = 4）；
+    /// 全新安装从 <see cref="LPML.Core.Update.ReleaseInfo.Num"/> 起步（0.1.03 = 5）；
     /// 已有配置沿用其已记录值，启动时还会与发布包 lpml-package.json 的 num 取较大值。
     /// </remarks>
     public int CurrentNum { get; set; } = LPML.Core.Update.ReleaseInfo.Num;

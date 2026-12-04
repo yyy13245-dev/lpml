@@ -1,10 +1,8 @@
 using System.IO;
-using System.Text;
 using LPML.App.Guard;
 using LPML.App.Services;
 using LPML.Core;
 using LPML.Core.Config;
-using System.Runtime.InteropServices;
 using System.Windows;
 using LPML.App.Cli;
 
@@ -13,13 +11,21 @@ namespace LPML.App;
 /// <summary>
 /// 统一入口。
 ///   --guard            守护进程模式（由主进程启动，不创建任何界面）
-///   --cli              命令行模式
+///   -cli               命令行模式：直接接管调用它的 CMD / 终端，不另开窗口
+///   -wincli            旧版命令行模式：独占一个新开的控制台窗口（仅 Windows）
 ///   其它                正常 WPF 界面
 /// 三种模式都会在最早处先挂上本地日志文件，再由守护进程接管落盘。
 /// </summary>
 public static class Program
 {
-    private static readonly string[] CliSwitches = { "--cli", "--console", "-c", "--nogui" };
+    /// <summary>新版命令行模式：用调用者自己的控制台，不新开窗口。</summary>
+    private static readonly string[] CliSwitches = { "-cli", "--cli", "--console", "-c", "--nogui" };
+
+    /// <summary>旧版命令行模式：独占一个新控制台窗口，依赖 Win32 的 AllocConsole。</summary>
+    private static readonly string[] WinCliSwitches = { "-wincli", "--wincli" };
+
+    /// <summary>-wincli 拉起第二份自己时加的标记，用来区分"父进程"与"真正跑 REPL 的那个窗口"。</summary>
+    private const string WinCliWindowSwitch = "--lpml-wincli-window";
 
     /// <summary>流畅模式：本次与后续启动都生效（写进配置）。</summary>
     private static readonly string[] SmoothSwitches = { "--smooth", "--perf-smooth" };
@@ -58,6 +64,12 @@ public static class Program
         if (args.Any(a => a.Equals("--guard", StringComparison.OrdinalIgnoreCase)))
             return GuardProcess.Run(args);
 
+        // 模式判定放在最前面：图形模式要第一时间把控制台子系统带出来的黑窗丢掉，
+        // 越早闪烁越短（Linux / macOS 没有这个窗口，Detach 是空操作）。
+        var isCli = args.Any(a => CliSwitches.Contains(a, StringComparer.OrdinalIgnoreCase));
+        var isWinCli = args.Any(a => WinCliSwitches.Contains(a, StringComparer.OrdinalIgnoreCase));
+        if (!isCli && !isWinCli) ConsoleHost.Detach();
+
         // 自更新接力：必须在创建 WPF Application、挂日志、启动守护进程之前处理。
         // 暂存程序会返回 true 并自行结束；最终程序带 cleanup 参数时返回 false 继续正常启动。
         if (UpdateStaging.TryHandle(args)) return 0;
@@ -82,19 +94,56 @@ public static class Program
         if (!string.IsNullOrEmpty(exe))
             GuardClient.Start(paths.LauncherLogFile, options, exe);
 
-        var isCli = args.Any(a => CliSwitches.Contains(a, StringComparer.OrdinalIgnoreCase));
-
         // 性能模式参数：两种模式下都认，且会持久化
         if (args.Any(a => SmoothSwitches.Contains(a, StringComparer.OrdinalIgnoreCase)))
             App.PendingPerformanceMode = PerformanceMode.Smooth;
         else if (args.Any(a => StandardSwitches.Contains(a, StringComparer.OrdinalIgnoreCase)))
             App.PendingPerformanceMode = PerformanceMode.Standard;
 
-        if (!isCli) return RunGui(args);
+        if (!isCli && !isWinCli) return RunGui(args);
 
-        // 交互模式独占一个控制台窗口：stdin 不会被父 cmd 抢走，输入行才真的可用。
-        // 一次性查询（--list / --help 等）仍挂到父 cmd，输出可以复制、重定向。
-        EnsureConsole(own: !IsOneShot(args));
+        // 旧版依赖 Win32 的控制台窗口分配，只有 Windows 能跑；其它平台直接给出提示。
+        // 此时资源字典还没挂上，Lang 不可用，退回一句内置英文提示。
+        if (isWinCli && !OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine(System.Windows.Application.Current is not null
+                ? Lang.T("String.Cli.WinCliWindowsOnly")
+                : "-wincli is only available on Windows; use -cli instead.");
+            return 2;
+        }
+
+        // 交互模式才需要清屏；一次性查询（--list / --help 等）输出留在当前窗口，
+        // 不清屏，结果可以直接复制或重定向。
+        var interactive = !IsOneShot(args);
+
+        if (isWinCli)
+        {
+            if (!interactive)
+            {
+                // 一次性查询：输出留在当前窗口，方便复制和重定向。
+                ConsoleHost.UseCurrent();
+            }
+            else if (args.Contains(WinCliWindowSwitch, StringComparer.OrdinalIgnoreCase))
+            {
+                // 已经是被拉起来的那一份：当前这个全新窗口就是我自己的。
+                ConsoleHost.UseCurrent();
+            }
+            else
+            {
+                // 旧版行为：另起一份独占新窗口，本进程立刻退出，把 CMD 提示符还给用户。
+                // 直接就地 AllocConsole 会让原来的 CMD 一直挂到 CLI 退出，和旧版不一样。
+                if (ConsoleHost.SpawnDetached(args, WinCliWindowSwitch)) return 0;
+                ConsoleHost.Dedicated("LPML 命令行");   // 兜底：拉不起来就就地开一个
+            }
+        }
+        else
+        {
+            // 新版：直接接管调用它的 CMD / PowerShell / bash，绝不新开窗口。
+            ConsoleHost.UseCurrent();
+        }
+
+        // 接管当前 CMD 后先清屏，让转义码画的分区界面从第一行开始铺，输入行落在最底部。
+        if (interactive) CliScreen.Clear();
 
         // 控制台模式下也会走 WPF 类型（语言包是 ResourceDictionary），
         // 需要一个 Application 实例来承载资源，但不创建任何窗口。
@@ -111,7 +160,7 @@ public static class Program
             GuardClient.Current?.Stop(GuardExitReason.CliInterrupted);
             // Environment.Exit 不会走 finally，这里必须自己收尾，别把守护进程留在后台
             try { App.Context.Shutdown(); } catch { }
-            RestoreConsole();
+            ConsoleHost.Restore();
             Environment.Exit(130);
         };
 
@@ -128,7 +177,7 @@ public static class Program
         {
             // ShutdownCli 里已经带原因调过 Stop，这里不再重复（第二次会被 _stopped 挡掉）
             App.ShutdownCli();
-            RestoreConsole();
+            ConsoleHost.Restore();
         }
     }
 
@@ -159,106 +208,12 @@ public static class Program
     /// <summary>去掉模式开关本身，剩下的是真正的功能参数。</summary>
     private static string[] FilterCliSwitch(string[] args) =>
         args.Where(a => !CliSwitches.Contains(a, StringComparer.OrdinalIgnoreCase)
+                        && !WinCliSwitches.Contains(a, StringComparer.OrdinalIgnoreCase)
                         && !SmoothSwitches.Contains(a, StringComparer.OrdinalIgnoreCase)
                         && !StandardSwitches.Contains(a, StringComparer.OrdinalIgnoreCase)
                         && !GuardOptions.DisableSwitches.Contains(a, StringComparer.OrdinalIgnoreCase)
                         && !a.Equals("--guard-auto-kill", StringComparison.OrdinalIgnoreCase)
+                        && !a.Equals(WinCliWindowSwitch, StringComparison.OrdinalIgnoreCase)
                         && !a.StartsWith("--lpml-update-", StringComparison.OrdinalIgnoreCase)
                         && !GuardPrefixes.Any(p => a.StartsWith(p, StringComparison.OrdinalIgnoreCase))).ToArray();
-
-    // ── 控制台分配与编码 ───────────────────────────────────
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool AllocConsole();
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool AttachConsole(int processId);
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern bool SetConsoleTitleW(string title);
-
-    [DllImport("kernel32.dll")]
-    private static extern uint GetConsoleOutputCP();
-
-    [DllImport("kernel32.dll")]
-    private static extern uint GetConsoleCP();
-
-    [DllImport("kernel32.dll")]
-    private static extern bool SetConsoleOutputCP(uint codePage);
-
-    [DllImport("kernel32.dll")]
-    private static extern bool SetConsoleCP(uint codePage);
-
-    private const int AttachParentProcess = -1;
-    private const uint Utf8CodePage = 65001;
-
-    private static bool _ownConsole;
-    private static bool _cpChanged;
-    private static uint _savedOutputCp;
-    private static uint _savedInputCp;
-
-    /// <summary>
-    /// own=true 时自己开一个控制台窗口（交互模式独占 stdin）；
-    /// own=false 时挂到父 cmd（一次性查询，输出可复制/重定向）。
-    ///
-    /// 乱码的原因：StreamWriter 默认 UTF-8 无 BOM，而 cmd 按系统 OEM 代码页
-    /// （简体 936 / 繁体 950 / 英文 437）解读字节，中文就整篇变乱码。
-    /// 这里把控制台代码页统一设成 65001 并用 UTF-8 写，两者对齐。
-    /// 挂到父 cmd 时记下原代码页，退出时还原，不给用户的 cmd 留副作用。
-    /// </summary>
-    private static void EnsureConsole(bool own)
-    {
-        if (!OperatingSystem.IsWindows()) return;
-
-        if (own)
-        {
-            if (!AllocConsole())
-            {
-                if (!AttachConsole(AttachParentProcess)) AllocConsole();
-                own = false;
-            }
-        }
-        else if (!AttachConsole(AttachParentProcess))
-        {
-            AllocConsole();
-            own = true;
-        }
-
-        _ownConsole = own;
-        if (own)
-        {
-            try { SetConsoleTitleW("LPML 命令行"); } catch { }
-        }
-
-        try
-        {
-            if (!own)
-            {
-                _savedOutputCp = GetConsoleOutputCP();
-                _savedInputCp = GetConsoleCP();
-            }
-            _cpChanged = SetConsoleOutputCP(Utf8CodePage);
-            SetConsoleCP(Utf8CodePage);
-
-            var utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-            Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true });
-            Console.SetError(new StreamWriter(Console.OpenStandardError(), utf8) { AutoFlush = true });
-            Console.SetIn(new StreamReader(Console.OpenStandardInput(), utf8));
-        }
-        catch (IOException) { }
-    }
-
-    /// <summary>退出时还原父 cmd 的代码页（自己开的窗口随进程退出自动关闭）。</summary>
-    private static void RestoreConsole()
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        try
-        {
-            if (_cpChanged && !_ownConsole)
-            {
-                SetConsoleOutputCP(_savedOutputCp);
-                SetConsoleCP(_savedInputCp);
-            }
-        }
-        catch { }
-    }
 }

@@ -2,61 +2,109 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="using:LPML.App.Avalonia.Localization"
              x:Class="LPML.App.Avalonia.Views.DownloadPage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,20,28,28">
+        <StackPanel>
+            <TextBlock Classes="h1" Text="{loc:Tr String.Download.Title}"/>
+            <TextBlock Classes="muted" Text="{loc:Tr String.Download.Subtitle}" Margin="0,4,0,18"/>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24" RowSpacing="12">
-
-        <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Classes="h1" Text="{loc:Tr String.Download.Title}" />
-            <TextBlock Classes="muted" Text="{loc:Tr String.Download.Subtitle}" />
-        </StackPanel>
-
-        <!-- 筛选：正式版 / 快照 / 全部；搜索按版本 ID 过滤 -->
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
-            <ComboBox x:Name="TypeCombo" Width="140" SelectedIndex="0">
-                <ComboBoxItem Content="{loc:Tr String.Download.Release}" />
-                <ComboBoxItem Content="{loc:Tr String.Download.Snapshot}" />
-                <ComboBoxItem Content="{loc:Tr String.Download.All}" />
-            </ComboBox>
-            <TextBlock Grid.Column="1" x:Name="StatusText" Classes="muted"
-                       VerticalAlignment="Center" Text="{loc:Tr String.Download.LoadingVersions}" />
-            <TextBox Grid.Column="2" x:Name="SearchBox" HorizontalAlignment="Right" Width="240"
-                     PlaceholderText="{loc:Tr String.Avalonia.Download.Search}" />
-        </Grid>
-
-        <!-- 版本列表：行是圆角卡片，空闲 / 悬停 / 按下 / 选中 四种颜色 -->
-        <Border Grid.Row="2" Classes="card" Padding="0" ClipToBounds="True">
-            <ListBox x:Name="VersionList" Background="Transparent" BorderThickness="0"
-                     SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <Border Classes="card" Padding="12,10" Margin="6,4">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                <Border Classes="accent-bar" Width="4" VerticalAlignment="Stretch" />
-                                <StackPanel Grid.Column="1" Spacing="2">
-                                    <TextBlock Classes="h2" Text="{Binding Id, Mode=OneWay}" />
-                                    <TextBlock Classes="caption" Text="{Binding TypeText, Mode=OneWay}" />
+            <Grid>
+                <!-- 安装游戏 -->
+                <StackPanel x:Name="PaneInstall" Margin="0,16,0,0">
+                    <Border Classes="card">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="Auto,220,*,Auto" ColumnSpacing="0">
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{loc:Tr String.Download.Type}" Classes="caption"
+                                               VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <ComboBox x:Name="VersionTypeCombo" Width="150" SelectedIndex="0">
+                                        <ComboBoxItem Content="{loc:Tr String.Download.Release}"/>
+                                        <ComboBoxItem Content="{loc:Tr String.Download.Snapshot}"/>
+                                        <ComboBoxItem Content="{loc:Tr String.Download.AprilFools}"/>
+                                        <ComboBoxItem Content="{loc:Tr String.Download.Legacy}"/>
+                                        <ComboBoxItem Content="{loc:Tr String.Download.All}"/>
+                                    </ComboBox>
                                 </StackPanel>
-                                <TextBlock Grid.Column="2" Classes="caption" VerticalAlignment="Center"
-                                           Text="{Binding ReleaseText, Mode=OneWay}" />
+                                <TextBox Grid.Column="1" x:Name="SearchBox" Margin="16,0,0,0"
+                                         PlaceholderText="{loc:Tr String.Avalonia.Download.Search}"/>
                             </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
-        </Border>
 
-        <!-- 选中详情 + 快速安装原版 -->
-        <Border Grid.Row="3" Classes="card" Padding="16">
-            <StackPanel Spacing="8">
-                <TextBlock Classes="h2" x:Name="DetailTitle" Text="{loc:Tr String.Avalonia.Download.SelectHint}" />
-                <TextBlock Classes="muted" x:Name="DetailMeta" TextWrapping="Wrap" />
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Button Classes="primary" x:Name="InstallButton" IsEnabled="False"
-                            Content="{loc:Tr String.Avalonia.QuickInstall}" Click="Install_OnClick" />
-                    <TextBlock Classes="caption" x:Name="InstallHint" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <ListBox x:Name="VersionList" Margin="0,16,0,0" Height="280"
+                                     SelectionMode="Single" Background="Transparent" BorderThickness="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Id, Mode=OneWay}" FontWeight="SemiBold" FontSize="13.5"/>
+                                                <TextBlock Text="{Binding ReleaseTime, Mode=OneWay}" FontSize="11"
+                                                           Foreground="{DynamicResource Brush.ForegroundMuted}" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding TypeText, Mode=OneWay}" FontSize="11"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource Brush.ForegroundSecondary}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock x:Name="VersionStatusText" Text="{loc:Tr String.Download.LoadingVersions}"
+                                       Classes="caption" Margin="0,12,0,0" TextWrapping="Wrap"/>
+
+                            <TextBlock Text="{loc:Tr String.Download.ClickHint}" Classes="caption"
+                                       TextWrapping="Wrap" Margin="0,14,0,0"/>
+                            <TextBlock Text="{loc:Tr String.Download.UnstableHint}" Classes="caption"
+                                       TextWrapping="Wrap" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </StackPanel>
-        </Border>
 
-    </Grid>
+                <!-- 整合包 -->
+                <StackPanel x:Name="PaneModpack" Margin="0,16,0,0" IsVisible="False">
+                    <Border Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr String.Download.ModpackHint}" Classes="muted" TextWrapping="Wrap"/>
+                            <Grid Margin="0,14,0,0" ColumnDefinitions="*,Auto">
+                                <TextBox Grid.Column="0" x:Name="PackPathBox" IsReadOnly="True"/>
+                                <Button Grid.Column="1" Classes="base" Content="{loc:Tr String.Download.ChooseFile}"
+                                        Margin="10,0,0,0" Click="PickPack_OnClick"/>
+                            </Grid>
+                            <Button Classes="primary" Content="{loc:Tr String.Download.ImportModpack}" Margin="0,14,0,0"
+                                    HorizontalAlignment="Left" Padding="24,10" Click="ImportPack_OnClick"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 在线获取：从 Modrinth 搜整合包并直接装成新实例 -->
+                    <Border Classes="card" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Tr String.Download.OnlineModpack}" FontWeight="SemiBold" FontSize="15"/>
+                            <TextBlock Text="{loc:Tr String.Download.OnlineModpackHint}" Classes="caption"
+                                       TextWrapping="Wrap" Margin="0,4,0,14"/>
+
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBox Grid.Column="0" x:Name="PackSearchBox"/>
+                                <Button Grid.Column="1" Classes="base" Margin="10,0,0,0" Padding="20,8"
+                                        Content="{loc:Tr String.Content.Search}" Click="SearchPack_OnClick"/>
+                            </Grid>
+
+                            <ListBox x:Name="PackList" Height="240" Margin="0,14,0,0" Background="Transparent">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,2">
+                                            <TextBlock Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" FontSize="13"/>
+                                            <TextBlock Text="{Binding SummaryText, Mode=OneWay}" Classes="caption"
+                                                       TextTrimming="CharacterEllipsis" FontSize="11"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Text="{loc:Tr String.Download.ClickHint}" Classes="caption"
+                                       TextWrapping="Wrap" Margin="0,14,0,0"/>
+                            <TextBlock x:Name="PackStatusText" Text="" Classes="caption"
+                                       TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

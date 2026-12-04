@@ -8,7 +8,14 @@
     统一用根目录的 LPML.csproj 选择：dotnet build LPML.csproj -p:Ui=avalonia|wpf|both。
   -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <!--
+      控制台子系统（Exe）而不是 WinExe：-cli 要直接接管调用它的终端。
+      Windows 上 GUI 子系统程序被交互式 cmd 启动时 cmd 不会等它，提示符立刻回来
+      抢键盘，CLI 的输入行就废了；代价是双击启动图形界面会先闪一下控制台窗口，
+      由 Program.Main 第一行的 ConsoleHost.Detach() 立刻丢掉。
+      Linux / macOS 没有子系统概念，Exe 就是普通程序，bash 天然会等它结束。
+    -->
+    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>preview</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -16,7 +23,7 @@
     <RootNamespace>LPML.App.Avalonia</RootNamespace>
     <AssemblyName>LPML.Avalonia</AssemblyName>
     <Product>LPML Launcher (Avalonia)</Product>
-    <Version>0.1.02</Version>
+    <Version>0.1.03</Version>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
@@ -42,6 +49,22 @@
   -->
   <ItemGroup>
     <Compile Include="..\LPML.App\Data\EmbeddedDocuments.cs" Link="Data\EmbeddedDocuments.cs" />
+    <!-- 文档清单（分类 / 标题 / 简介）也共用一份：HelpPage 的分类列表要按同一份数据生成 -->
+    <Compile Include="..\LPML.App\Utils\HelpDocument.cs" Link="Utils\HelpDocument.cs" />
+    <!-- 自更新接力（暂存程序覆盖旧文件）与平台无关，直接共用同一份实现 -->
+    <Compile Include="..\LPML.App\UpdateStaging.cs" Link="UpdateStaging.cs" />
+    <!--
+      命令行模式：命令表、REPL、协议确认、控制台接管全部共用 WPF 侧那一份，
+      这样 `LPML -cli` 在 Windows 的 CMD 和 Linux 的 bash 里是同一套命令与文案，
+      不会因为两个 UI 各写一遍而分叉。UI 框架相关的差异由 Cli\CliCompat.cs 适配。
+    -->
+    <Compile Include="..\LPML.App\Cli\CliRunner.cs" Link="Cli\CliRunner.cs" />
+    <Compile Include="..\LPML.App\Cli\CliRunner.Commands.cs" Link="Cli\CliRunner.Commands.cs" />
+    <Compile Include="..\LPML.App\Cli\CliRunner.Help.cs" Link="Cli\CliRunner.Help.cs" />
+    <Compile Include="..\LPML.App\Cli\CliAgreement.cs" Link="Cli\CliAgreement.cs" />
+    <Compile Include="..\LPML.App\Cli\CliScreen.cs" Link="Cli\CliScreen.cs" />
+    <Compile Include="..\LPML.App\Cli\ReplConsole.cs" Link="Cli\ReplConsole.cs" />
+    <Compile Include="..\LPML.App\Cli\ConsoleHost.cs" Link="Cli\ConsoleHost.cs" />
   </ItemGroup>
 
 </Project>

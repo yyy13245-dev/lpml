@@ -13,8 +13,8 @@ LPML 多平台发布打包脚本。
     每个平台 4 种变体：含运行时/不含运行时 × 单文件/非单文件 = 32 个
 
 命名（参数之间用 '-'）：
-    LPML-0.1.01-{UI}-{OS}-{ARCH}-Haveruntime[-Singlefile].zip
-    LPML-0.1.01-{UI}-{OS}-{ARCH}-Noruntime[-Singlefile].zip
+    LPML-0.1.02-{UI}-{OS}-{ARCH}-Haveruntime[-Singlefile].zip
+    LPML-0.1.02-{UI}-{OS}-{ARCH}-Noruntime[-Singlefile].zip
     Linux 平台后缀为 .tar.gz
 
 输出目录：D:/aiwork/LPML1/Publish
@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parent.parent          # .../main
 OUT = ROOT.parent / "Publish"                          # .../LPML1/Publish
 WORK = OUT / "_work"
 README = ROOT / "README.md"
-VERSION = "0.1.01"
+VERSION = "0.1.02"
 
 # 全程把缓存指到 D 盘，避免写 C:\Users\...\.nuget
 ENV = os.environ.copy()
@@ -86,6 +86,51 @@ def hashes(path):
     return {k: v.hexdigest() for k, v in h.items()}
 
 
+def clear_runtime_config_cache(v):
+    """强制重新生成 runtimeconfig.json。
+
+    SelfContained 切换时 GenerateRuntimeConfigurationFiles 的增量判断不看这个值，
+    沿用上一次的缓存会把「带运行时」的包写成 framework-dependent（内嵌
+    "framework" 而不是 "includedFrameworks"），Linux 上就会报缺 .NET 运行时。
+    """
+    project_dir = (ROOT / v["project"]).parent
+    for folder in (project_dir / "obj" / "Release" / "net10.0" / v["rid"],
+                   project_dir / "obj" / "Release" / "net10.0"):
+        for cache in folder.glob("*.genruntimeconfig.cache"):
+            cache.unlink(missing_ok=True)
+    for cfg in (project_dir / "bin" / "Release" / "net10.0" / v["rid"]).glob("*.runtimeconfig.json"):
+        cfg.unlink(missing_ok=True)
+
+
+def verify_runtime_config(target, v):
+    """发布后自检：自包含必须写 includedFrameworks，否则宁可失败也不能发出去。"""
+    if v["single"]:
+        exe_name = "LPML.exe" if v["ui"] == "WPF" else "LPML.Avalonia"
+        exe = target / exe_name
+        # Windows 上 Avalonia 的 apphost 带 .exe，Unix 上不带后缀
+        if not exe.exists() and v["ui"] == "Avalonia":
+            exe = target / (exe_name + ".exe")
+        if not exe.exists():
+            return False, f"找不到单文件程序 {exe_name}"
+        data = exe.read_bytes()
+        index = data.find(b'"runtimeOptions"')
+        if index < 0:
+            return False, "单文件里找不到内嵌 runtimeconfig"
+        chunk = data[index:index + 800]
+    else:
+        cfg = next(target.glob("*.runtimeconfig.json"), None)
+        if cfg is None:
+            return False, "发布目录里找不到 runtimeconfig.json"
+        chunk = cfg.read_bytes()
+
+    included = b"includedFrameworks" in chunk
+    if v["sc"] and not included:
+        return False, "带运行时包却写成了 framework-dependent，会提示缺少 .NET 运行时"
+    if not v["sc"] and included:
+        return False, "不带运行时包却写了 includedFrameworks"
+    return True, f"includedFrameworks={included}"
+
+
 def run_publish(v):
     """发布单个变体到 _work/<name>/，返回 (name, ok, message)。
 
@@ -95,11 +140,16 @@ def run_publish(v):
     target = WORK / v["name"]
     # 已成功发布的变体跳过（断点续跑）：任一主程序文件存在即视为完成
     markers = ("LPML.exe", "LPML.dll", "LPML.Avalonia", "LPML.Avalonia.exe", "LPML.Avalonia.dll")
-    if target.exists() and any((target / m).exists() for m in markers):
-        return v["name"], True, "SKIP(已存在)"
+    reusable = target.exists() and any((target / m).exists() for m in markers)
+    if reusable:
+        # 断点续跑也要验一遍，避免把上一次的坏 runtimeconfig 接着发出去
+        ok, _detail = verify_runtime_config(target, v)
+        if ok:
+            return v["name"], True, "SKIP(已存在)"
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True, exist_ok=True)
+    clear_runtime_config_cache(v)
 
     cmd = [
         "dotnet", "publish", v["project"],
@@ -115,6 +165,9 @@ def run_publish(v):
                               text=True, encoding="utf-8", errors="replace", timeout=900)
         if proc.returncode != 0:
             return v["name"], False, proc.stdout[-1200:]
+        ok, detail = verify_runtime_config(target, v)
+        if not ok:
+            return v["name"], False, "运行时配置自检失败：" + detail
         return v["name"], True, ""
     except Exception as ex:
         return v["name"], False, str(ex)
@@ -164,8 +217,17 @@ def make_archive(v):
     else:
         with tarfile.open(archive, "w:gz", compresslevel=6) as tf:
             for item in sorted(folder.rglob("*")):
-                if item.is_file():
-                    tf.add(item, arcname=str(item.relative_to(folder)).replace("\\", "/"))
+                if not item.is_file():
+                    continue
+                arcname = str(item.relative_to(folder)).replace("\\", "/")
+                ti = tf.gettarinfo(str(item), arcname=arcname)
+                # Windows 上的文件没有执行位，tarfile 默认写成 0666，
+                # Linux 解包后 ./LPML.Avalonia 会 Permission denied。
+                ti.mode = 0o755 if arcname in ("LPML", "LPML.Avalonia") else 0o644
+                ti.uid = ti.gid = 0
+                ti.uname = ti.gname = ""
+                with item.open("rb") as f:
+                    tf.addfile(ti, f)
     return archive, hashes(archive)
 
 

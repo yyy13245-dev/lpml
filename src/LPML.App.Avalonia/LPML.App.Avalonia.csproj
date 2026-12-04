@@ -16,7 +16,7 @@
     <RootNamespace>LPML.App.Avalonia</RootNamespace>
     <AssemblyName>LPML.Avalonia</AssemblyName>
     <Product>LPML Launcher (Avalonia)</Product>
-    <Version>0.1.01</Version>
+    <Version>0.1.02</Version>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>

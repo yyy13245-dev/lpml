@@ -109,7 +109,7 @@ LPML（Let's Play Minecraft Launcher）是一个第三方、非官方的 Minecra
 
 **LPML = Let's Play Minecraft Launcher**
 
-一款用 .NET 10 + WPF 写的 Minecraft Java 版启动器。绿色便携：不写 C 盘、不写注册表、不写 AppData，整个目录拷到 U 盘就能带走。
+一款用 .NET 10 写的 Minecraft Java 版启动器，提供 WPF / Avalonia 两种界面。绿色便携：不写 C 盘、不写注册表、不写 AppData，整个目录拷到 U 盘就能带走。
 
 ---
 
@@ -601,7 +601,7 @@ var x = 1;
         ["zh-CN/readme.md"] = """
 # LPML — Let's Play Minecraft Launcher
 
-一款用 **.NET 10 + WPF** 写的 Minecraft Java 版启动器：界面简洁、功能藏在分级菜单里，
+一款用 **.NET 10** 写的 Minecraft Java 版启动器，提供 **WPF / Avalonia** 两种界面；功能藏在分级菜单里，
 自定义程度对标 PCL / HMCL，多线程分段下载 + 按文件大小自适应并发，下载源可在
 **官方 / BMCLAPI / 光速镜像**之间自由切换（还能按资源类型分别指定）。
 
@@ -612,7 +612,7 @@ var x = 1;
 > **LPML = Let's Play Minecraft Launcher**
 > 绿色便携：不写系统盘、不写注册表、不写用户 AppData，整个目录拷到 U 盘就能带走。
 
-**当前版本**：0.1.01
+**当前版本**：0.1.02
 
 **项目仓库**：<https://github.com/yyy13245-dev/lpml>
 
@@ -1070,13 +1070,14 @@ repo.mumfrey.com         → liteloader.fastmcmirror.org
 | 字段 | 含义 |
 |---|---|
 | `name` / `id` | 更新名称与版本标识（`id` 必填） |
-| `num` | 更新总顺序，正整数且严格递增 |
+| `num` | 更新总顺序，正整数且严格递增；必须与 `src/LPML.Core/Update/ReleaseInfo.cs` 的 `Num`、发布包 `lpml-package.json` 的 `num` 一致 |
 | `have` | `false` 表示服务端暂停推送 |
 | `important` | 1 必须 / 2 重要 / 3 可选 |
 | `have_runtime_down` / `have_runtime_sha256` | 带运行时整包的地址数组（两条线路）与 SHA-256 |
 | `no_runtime_down` / `no_runtime_sha256` | 不带运行时整包的地址数组与 SHA-256 |
 | `update_name_zh` / `update_name_en` | 中英文标题 |
-| `update_introduce_zh` / `update_introduce_en` | 中英文说明 JSON 的相对路径，文件内 `main` 为 Markdown 正文 |
+| `update_introduce_zh` / `update_introduce_en` | 中英文说明的路径：可直接指向 Markdown 文件，也兼容旧格式（JSON 文件内 `main` 为 Markdown 正文） |
+| `readme_zh` / `readme_en` | 完整更新详情（Markdown）的路径，供更新窗口「查看更新详情」中英文切换 |
 | `github` | 可选，HTTPS 发布页 |
 
 签名是**对 `update.json` 原始字节的 Ed25519 签名**，与清单放在同一目录；默认探测 `update.json.sig` 等常见文件名，也可在设置里指定。支持裸 64 字节、base64 / hex 文本、PEM 块或 `{"signature":"..."}` 形式；公钥为 SPKI PEM（RFC 8410），代码里另存一份对应的裸 32 字节常量。
@@ -1173,7 +1174,7 @@ tools/static_check.py    # 静态校验脚本
 
 ## 🚀 编译与运行
 
-要求：**.NET 10 SDK**（含 Windows Desktop 运行时）、Windows 10 1809+ / Windows 11。
+要求：**.NET 10 SDK**；编译 WPF 界面需要 Windows 10 1809+ / Windows 11（含 Windows Desktop 运行时），Avalonia 界面可在 Windows / Linux 上编译。
 
 ```powershell
 # 开发运行
@@ -1378,7 +1379,7 @@ Claims, investigations, fines, costs and losses arising from your use or misuse 
 
 **LPML = Let's Play Minecraft Launcher**
 
-A Minecraft Java Edition launcher written in .NET 10 + WPF. Portable: it writes nothing to C:, the registry, or AppData — copy the whole folder to a USB drive and go.
+A Minecraft Java Edition launcher built on .NET 10, available with WPF or Avalonia interfaces. Portable: it writes nothing to C:, the registry, or AppData — copy the whole folder to a USB drive and go.
 
 ---
 
@@ -1889,7 +1890,7 @@ This software and its documentation were generated mainly with AI assistance. It
         ["en-US/readme.md"] = """
 # LPML — Let's Play Minecraft Launcher
 
-A Minecraft Java Edition launcher built with **.NET 10 + WPF**: a clean interface with features tucked
+A Minecraft Java Edition launcher built with **.NET 10**, available with **WPF or Avalonia** interfaces: features tucked
 into a hierarchical menu, customisation on par with PCL / HMCL, multi-threaded segmented downloads with
 size-adaptive concurrency, and switchable download sources across
 **Official / BMCLAPI / FastMCMirror** (settable per resource type).
@@ -1905,13 +1906,13 @@ size-adaptive concurrency, and switchable download sources across
 > **LPML = Let's Play Minecraft Launcher**
 > Portable: nothing is written to the system drive, the registry, or AppData — copy the folder to a USB drive and go.
 
-**Current version**: 0.1.01
+**Current version**: 0.1.02
 
 **Repository**: <https://github.com/yyy13245-dev/lpml>
 
 **Licence**: GNU GPL-3.0-or-later (SPDX: `GPL-3.0-or-later`) · full text in [LICENSE](/LICENSE) · copyright & attribution in [NOTICE](/NOTICE)
 
-**Requirements**: Windows 10/11 (x64) · [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) for framework-dependent builds · a Java runtime matching your Minecraft version
+**Requirements**: Windows 10/11 (x64 / x86 / ARM64) or Linux (x64 / ARM64) · [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) for framework-dependent builds · a Java runtime matching your Minecraft version
 
 **Contents**: [Highlights](#-highlights) · [Quick Start](#-quick-start) · [Build](#-build) · [Project Layout](#-project-layout) · [Known Limitations](#️-known-limitations) · [Licence and Disclaimer](#-licence-and-disclaimer) · [Full disclaimer](/DISCLAIMER.md) · [NOTICE](/NOTICE)
 
@@ -2078,7 +2079,7 @@ The launcher fetches `update.json` and its signature from `https://lpml.pages.de
 
 #### Manifest format and self-hosting
 
-`update.json` uses snake_case (full definition: `src/LPML.Core/Update/UpdateModels.cs`): `name` / `id` (required), `num` (positive, strictly increasing), `have` (`false` pauses delivery), `important` (1/2/3), `have_runtime_down` + `have_runtime_sha256` and `no_runtime_down` + `no_runtime_sha256` (arrays of two HTTPS package URLs and the matching hash), `update_name_zh` / `update_name_en`, `update_introduce_zh` / `update_introduce_en` (relative paths to JSON files whose `main` is Markdown), and an optional HTTPS `github` release page.
+`update.json` uses snake_case (full definition: `src/LPML.Core/Update/UpdateModels.cs`): `name` / `id` (required), `num` (positive, strictly increasing; must match `Num` in `src/LPML.Core/Update/ReleaseInfo.cs` and `num` in each package's `lpml-package.json`), `have` (`false` pauses delivery), `important` (1/2/3), `have_runtime_down` + `have_runtime_sha256` and `no_runtime_down` + `no_runtime_sha256` (arrays of two HTTPS package URLs and the matching hash), `update_name_zh` / `update_name_en`, `update_introduce_zh` / `update_introduce_en` (paths to the notes: plain Markdown files, or the legacy JSON wrapper whose `main` holds Markdown), `readme_zh` / `readme_en` (full Markdown notes behind "View update details", switchable in-app), and an optional HTTPS `github` release page.
 
 The signature is an **Ed25519 signature over the raw bytes of `update.json`**, placed beside it; common names such as `update.json.sig` are probed automatically, or set one in Settings. Raw 64-byte, base64 / hex text, PEM blocks and `{"signature":"..."}` are accepted; the public key is SPKI PEM (RFC 8410), with the corresponding raw 32-byte constant alongside it.
 
@@ -2145,7 +2146,7 @@ tools/static_check.py    # Static checker
 
 ## 🚀 Build
 
-Requires **.NET 10 SDK** (with the Windows Desktop runtime), Windows 10 1809+ / Windows 11.
+Requires **.NET 10 SDK**; Windows 10 1809+ / Windows 11 (with the Windows Desktop runtime) for the WPF UI. The Avalonia UI builds on Windows and Linux.
 
 ```powershell
 dotnet run --project src\LPML.App

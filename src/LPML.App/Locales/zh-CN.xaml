@@ -1656,6 +1656,11 @@
     <sys:String x:Key="String.Update.LevelImportant">重要更新</sys:String>
     <sys:String x:Key="String.Update.LevelOptional">可选更新</sys:String>
     <sys:String x:Key="String.Update.IntroEmpty">本次更新未提供详细说明。</sys:String>
+    <sys:String x:Key="String.Update.Details">查看更新详情</sys:String>
+    <sys:String x:Key="String.Update.DetailsTitle">更新详情 · {0}</sys:String>
+    <sys:String x:Key="String.Update.DetailsHint">以下是本次更新的完整说明，中文 / English 可随时切换。</sys:String>
+    <sys:String x:Key="String.Update.DetailsEmpty">本次更新没有提供更详细的说明。</sys:String>
+    <sys:String x:Key="String.Update.DetailsClose">关闭</sys:String>
     <sys:String x:Key="String.Update.Hint">选择下载线路与更新包类型后点击「立即更新」，启动器会自动下载、校验并重启。</sys:String>
     <sys:String x:Key="String.Update.Downloading">正在下载更新包…</sys:String>
     <sys:String x:Key="String.Update.Applying">更新包已校验，正在准备重启…</sys:String>

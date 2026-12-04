@@ -538,8 +538,11 @@ public sealed class UpdateSettings
     public bool MuteOptional { get; set; } = false;
 
     /// <summary>启动器记录的当前更新序号；只有清单 num 严格更大才认为有更新。</summary>
-    /// <remarks>本发行版 0.0.002-1 对应 num=2；全新安装从此值起步，已有配置沿用其已记录值。</remarks>
-    public int CurrentNum { get; set; } = 2;
+    /// <remarks>
+    /// 全新安装从 <see cref="LPML.Core.Update.ReleaseInfo.Num"/> 起步（0.1.02 = 4）；
+    /// 已有配置沿用其已记录值，启动时还会与发布包 lpml-package.json 的 num 取较大值。
+    /// </remarks>
+    public int CurrentNum { get; set; } = LPML.Core.Update.ReleaseInfo.Num;
 
     /// <summary>当前已应用的更新 id，仅用于设置页展示。</summary>
     public string CurrentId { get; set; } = "";

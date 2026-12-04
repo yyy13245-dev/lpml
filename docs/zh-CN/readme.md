@@ -1,6 +1,6 @@
 # LPML — Let's Play Minecraft Launcher
 
-一款用 **.NET 10 + WPF** 写的 Minecraft Java 版启动器：界面简洁、功能藏在分级菜单里，
+一款用 **.NET 10** 写的 Minecraft Java 版启动器，提供 **WPF / Avalonia** 两种界面；功能藏在分级菜单里，
 自定义程度对标 PCL / HMCL，多线程分段下载 + 按文件大小自适应并发，下载源可在
 **官方 / BMCLAPI / 光速镜像**之间自由切换（还能按资源类型分别指定）。
 
@@ -11,7 +11,7 @@
 > **LPML = Let's Play Minecraft Launcher**
 > 绿色便携：不写系统盘、不写注册表、不写用户 AppData，整个目录拷到 U 盘就能带走。
 
-**当前版本**：0.1.01
+**当前版本**：0.1.02
 
 **项目仓库**：<https://github.com/yyy13245-dev/lpml>
 
@@ -469,13 +469,14 @@ repo.mumfrey.com         → liteloader.fastmcmirror.org
 | 字段 | 含义 |
 |---|---|
 | `name` / `id` | 更新名称与版本标识（`id` 必填） |
-| `num` | 更新总顺序，正整数且严格递增 |
+| `num` | 更新总顺序，正整数且严格递增；必须与 `src/LPML.Core/Update/ReleaseInfo.cs` 的 `Num`、发布包 `lpml-package.json` 的 `num` 一致 |
 | `have` | `false` 表示服务端暂停推送 |
 | `important` | 1 必须 / 2 重要 / 3 可选 |
 | `have_runtime_down` / `have_runtime_sha256` | 带运行时整包的地址数组（两条线路）与 SHA-256 |
 | `no_runtime_down` / `no_runtime_sha256` | 不带运行时整包的地址数组与 SHA-256 |
 | `update_name_zh` / `update_name_en` | 中英文标题 |
-| `update_introduce_zh` / `update_introduce_en` | 中英文说明 JSON 的相对路径，文件内 `main` 为 Markdown 正文 |
+| `update_introduce_zh` / `update_introduce_en` | 中英文说明的路径：可直接指向 Markdown 文件，也兼容旧格式（JSON 文件内 `main` 为 Markdown 正文） |
+| `readme_zh` / `readme_en` | 完整更新详情（Markdown）的路径，供更新窗口「查看更新详情」中英文切换 |
 | `github` | 可选，HTTPS 发布页 |
 
 签名是**对 `update.json` 原始字节的 Ed25519 签名**，与清单放在同一目录；默认探测 `update.json.sig` 等常见文件名，也可在设置里指定。支持裸 64 字节、base64 / hex 文本、PEM 块或 `{"signature":"..."}` 形式；公钥为 SPKI PEM（RFC 8410），代码里另存一份对应的裸 32 字节常量。
@@ -572,7 +573,7 @@ tools/static_check.py    # 静态校验脚本
 
 ## 🚀 编译与运行
 
-要求：**.NET 10 SDK**（含 Windows Desktop 运行时）、Windows 10 1809+ / Windows 11。
+要求：**.NET 10 SDK**；编译 WPF 界面需要 Windows 10 1809+ / Windows 11（含 Windows Desktop 运行时），Avalonia 界面可在 Windows / Linux 上编译。
 
 ```powershell
 # 开发运行

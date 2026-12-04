@@ -2,7 +2,7 @@
 
 **LPML = Let's Play Minecraft Launcher**
 
-一款用 .NET 10 + WPF 写的 Minecraft Java 版启动器。绿色便携：不写 C 盘、不写注册表、不写 AppData，整个目录拷到 U 盘就能带走。
+一款用 .NET 10 写的 Minecraft Java 版启动器，提供 WPF / Avalonia 两种界面。绿色便携：不写 C 盘、不写注册表、不写 AppData，整个目录拷到 U 盘就能带走。
 
 ---
 

@@ -11,7 +11,7 @@
 > **LPML = Let's Play Minecraft Launcher**
 > 绿色便携：不写系统盘、不写注册表、不写用户 AppData，整个目录拷到 U 盘就能带走。
 
-**当前版本**：0.1.01
+**当前版本**：0.1.02
 
 **项目仓库**：<https://github.com/yyy13245-dev/lpml>
 

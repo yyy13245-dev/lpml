@@ -1656,6 +1656,11 @@ See LPML\logs\lpml.log</sys:String>
     <sys:String x:Key="String.Update.LevelImportant">Important</sys:String>
     <sys:String x:Key="String.Update.LevelOptional">Optional</sys:String>
     <sys:String x:Key="String.Update.IntroEmpty">No release notes were provided for this update.</sys:String>
+    <sys:String x:Key="String.Update.Details">View update details</sys:String>
+    <sys:String x:Key="String.Update.DetailsTitle">Update details · {0}</sys:String>
+    <sys:String x:Key="String.Update.DetailsHint">The full notes for this update, switchable between 中文 / English at any time.</sys:String>
+    <sys:String x:Key="String.Update.DetailsEmpty">This update did not include more detailed notes.</sys:String>
+    <sys:String x:Key="String.Update.DetailsClose">Close</sys:String>
     <sys:String x:Key="String.Update.Hint">Pick a download route and update package, then click 'Update now'; the launcher downloads, verifies and restarts automatically.</sys:String>
     <sys:String x:Key="String.Update.Downloading">Downloading the update package…</sys:String>
     <sys:String x:Key="String.Update.Applying">Package verified, preparing to restart…</sys:String>

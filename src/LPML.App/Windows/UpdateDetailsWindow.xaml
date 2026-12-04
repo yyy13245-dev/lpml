@@ -1,0 +1,70 @@
+<Window x:Class="LPML.App.Windows.UpdateDetailsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LPML" Width="760" Height="660" MinWidth="600" MinHeight="460"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        FontFamily="{DynamicResource Font.Ui}">
+    <Window.Resources>
+        <!-- 语言切换：未选中 muted，选中加粗并高亮 -->
+        <Style x:Key="LangToggle" TargetType="Button" BasedOn="{StaticResource Button.Base}">
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Foreground" Value="{DynamicResource Brush.ForegroundMuted}"/>
+        </Style>
+        <Style x:Key="LangToggleActive" TargetType="Button" BasedOn="{StaticResource LangToggle}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}"/>
+        </Style>
+    </Window.Resources>
+    <Border Background="{DynamicResource Brush.Window}" CornerRadius="{DynamicResource Radius.Card}"
+            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+        <Grid Margin="26,22">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题 + 语言切换 -->
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="📄" FontSize="18" VerticalAlignment="Center" Margin="0,0,10,0"
+                               Foreground="{DynamicResource Brush.Accent}"/>
+                    <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <Border Grid.Column="1" Padding="3" CornerRadius="10" VerticalAlignment="Center"
+                        Background="{DynamicResource Brush.Card}">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="LangZhButton" Style="{StaticResource LangToggle}"
+                                Content="中文" Click="LangZh_OnClick"/>
+                        <Button x:Name="LangEnButton" Style="{StaticResource LangToggle}" Margin="2,0,0,0"
+                                Content="English" Click="LangEn_OnClick"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TextBlock x:Name="HintText" Grid.Row="1" FontSize="11.5" TextWrapping="Wrap"
+                       Margin="0,8,0,12" Foreground="{DynamicResource Brush.ForegroundMuted}"/>
+
+            <Border Grid.Row="2" Style="{StaticResource Card}" Padding="18,12">
+                <FlowDocumentScrollViewer x:Name="DocViewer" Background="Transparent"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          IsToolBarVisible="False" IsSelectionEnabled="True"/>
+            </Border>
+
+            <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button x:Name="CloseButton" Style="{StaticResource Button.Primary}" Padding="22,8"
+                        Click="Close_OnClick"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

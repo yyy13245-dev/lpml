@@ -2,7 +2,7 @@
 
 **LPML = Let's Play Minecraft Launcher**
 
-A Minecraft Java Edition launcher written in .NET 10 + WPF. Portable: it writes nothing to C:, the registry, or AppData — copy the whole folder to a USB drive and go.
+A Minecraft Java Edition launcher built on .NET 10, available with WPF or Avalonia interfaces. Portable: it writes nothing to C:, the registry, or AppData — copy the whole folder to a USB drive and go.
 
 ---
 

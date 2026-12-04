@@ -19,6 +19,7 @@ namespace LPML.App.Windows;
 public partial class UpdateWindow : Window
 {
     private readonly UpdateCheckResult _result;
+    private readonly bool _chinese;
     private readonly bool _mandatory;
     private bool _allowClose;
     private bool _busy;
@@ -31,6 +32,7 @@ public partial class UpdateWindow : Window
         _mandatory = result.Manifest.Important == 1;
 
         var chinese = context.Settings.Language == LauncherLanguage.ZhHans;
+        _chinese = chinese;
         TitleText.Text = result.DisplayName(chinese);
         MetaText.Text = Lang.F("String.Update.Meta", result.Manifest.Id, result.Manifest.Num);
         LevelText.Text = result.Manifest.Important switch
@@ -99,6 +101,16 @@ public partial class UpdateWindow : Window
         if (_busy) return;
         _allowClose = true;
         Close();
+    }
+
+    /// <summary>打开详情窗：同屏展示 API 自带的中英文两份 Readme，可切换。</summary>
+    private void Details_OnClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            new UpdateDetailsWindow(_result, _chinese) { Owner = this }.ShowDialog();
+        }
+        catch (Exception ex) { Log.Warn("Update", "打开更新详情失败：" + ex.Message); }
     }
 
     private void Release_OnClick(object sender, RoutedEventArgs e)

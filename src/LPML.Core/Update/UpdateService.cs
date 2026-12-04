@@ -110,23 +110,18 @@ public static class UpdateService
         Log.Info("Update", $"验签通过（{used}）：id={manifest.Id} num={manifest.Num} important={manifest.Important}");
 
         var introduce = "";
-        var introPath = chinese ? manifest.UpdateIntroduceZh : manifest.UpdateIntroduceEn;
-        if (!string.IsNullOrWhiteSpace(introPath))
+        // 详情页与窗口正文同源：优先取 readme，缺失才回退到旧的 introduce 路径
+        var readmeZh = await FetchDocumentAsync(http, manifest.ReadmeZh, "更新详情（中文）", token)
+            .ConfigureAwait(false);
+        var readmeEn = await FetchDocumentAsync(http, manifest.ReadmeEn, "更新详情（英文）", token)
+            .ConfigureAwait(false);
+
+        introduce = chinese ? readmeZh : readmeEn;
+        if (string.IsNullOrWhiteSpace(introduce))
         {
-            try
-            {
-                var introUrl = ResolveUrl(introPath, "更新说明");
-                var text = await http.GetStringAsync(introUrl, token).ConfigureAwait(false);
-                using var doc = JsonDocument.Parse(text);
-                if (doc.RootElement.TryGetProperty("main", out var main)
-                    && main.ValueKind == JsonValueKind.String)
-                    introduce = main.GetString() ?? "";
-            }
-            catch (Exception ex)
-            {
-                // 说明文档缺失只影响展示，不阻断安全更新
-                Log.Warn("Update", "更新说明读取失败：" + ex.Message);
-            }
+            var introPath = chinese ? manifest.UpdateIntroduceZh : manifest.UpdateIntroduceEn;
+            if (!string.IsNullOrWhiteSpace(introPath))
+                introduce = await FetchDocumentAsync(http, introPath, "更新说明", token).ConfigureAwait(false);
         }
 
         return new UpdateCheckResult
@@ -134,8 +129,55 @@ public static class UpdateService
             Manifest = manifest,
             Raw = raw,
             SignatureName = used,
-            Introduce = introduce
+            Introduce = introduce,
+            ReadmeZh = readmeZh,
+            ReadmeEn = readmeEn
         };
+    }
+
+    /// <summary>
+    /// 拉一份说明文档：既支持 {"main": "..."} 这种 JSON 壳（旧格式），
+    /// 也支持直接给 Markdown / 纯文本。取不到只影响展示，不阻断更新。
+    /// </summary>
+    private static async Task<string> FetchDocumentAsync(HttpService http, string path,
+        string what, CancellationToken token)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return "";
+        try
+        {
+            var url = ResolveUrl(path, what);
+            var text = await http.GetStringAsync(url, token).ConfigureAwait(false);
+            if (string.IsNullOrWhiteSpace(text)) return "";
+
+            var trimmed = text.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
+            if (trimmed.StartsWith('{'))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(text);
+                    if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var key in new[] { "main", "markdown", "text", "content" })
+                        {
+                            if (!doc.RootElement.TryGetProperty(key, out var value)
+                                || value.ValueKind != JsonValueKind.String) continue;
+                            var body = value.GetString();
+                            if (!string.IsNullOrWhiteSpace(body)) return body!;
+                        }
+                        return "";
+                    }
+                }
+                catch (JsonException) { /* 不是 JSON 壳，按正文处理 */ }
+            }
+
+            return trimmed.TrimEnd();
+        }
+        catch (Exception ex)
+        {
+            // 说明文档缺失只影响展示，不阻断安全更新
+            Log.Warn("Update", what + "读取失败：" + ex.Message);
+            return "";
+        }
     }
 
     /// <summary>签名兼容裸 64 字节、base64 文本、hex 文本、PEM 块、以及 {"signature": "..."} 壳。</summary>
@@ -215,14 +257,33 @@ public static class UpdateService
         UpdateManifest manifest, UpdateSettings settings, bool runtimeBundled)
     {
         var withRuntime = ResolvePackageKind(settings, runtimeBundled);
+        var identity = DetectIdentity(runtimeBundled);
 
+        // 新版清单：按身份从 packages 里挑同类包（可覆盖用户强制的运行时类型）
+        var picked = MatchPackage(manifest, identity, withRuntime);
+        if (picked is not null)
+        {
+            var urls = picked.Urls.Where(u => !string.IsNullOrWhiteSpace(u))
+                .Select(u => Https(u, "更新包地址")).ToList();
+            if (urls.Count > 0)
+                return (OrderLines(urls, settings.DownloadLine), picked.Sha256.Trim());
+        }
+
+        // 旧版清单回退
+        var (fallbackUrls, fallbackHash) = PlanLegacyDownload(manifest, settings, withRuntime);
+        return (fallbackUrls, fallbackHash);
+    }
+
+    /// <summary>旧清单的两组 URL 逻辑，保留给没有 packages 字段的服务端。</summary>
+    private static (List<string> Urls, string Sha256) PlanLegacyDownload(
+        UpdateManifest manifest, UpdateSettings settings, bool withRuntime)
+    {
         var urls = (withRuntime ? manifest.HaveRuntimeDown : manifest.NoRuntimeDown)
             .Where(u => !string.IsNullOrWhiteSpace(u))
             .Select(u => Https(u, "更新包地址"))
             .ToList();
         var hash = withRuntime ? manifest.HaveRuntimeSha256 : manifest.NoRuntimeSha256;
 
-        // 选中的一类没地址时，回退到另一类（并换成对应的哈希）
         if (urls.Count == 0)
         {
             urls = (withRuntime ? manifest.NoRuntimeDown : manifest.HaveRuntimeDown)
@@ -231,16 +292,108 @@ public static class UpdateService
                 .ToList();
             hash = withRuntime ? manifest.NoRuntimeSha256 : manifest.HaveRuntimeSha256;
         }
+        return (OrderLines(urls, settings.DownloadLine), hash?.Trim() ?? "");
+    }
 
-        // 用户自选线路优先；其余线路仍保留作失败兜底，避免选错就完全下不了
-        urls = settings.DownloadLine switch
+    private static List<string> OrderLines(List<string> urls, int downloadLine) => downloadLine switch
+    {
+        1 => urls.OrderBy(u => IsDirectLine(u) ? 0 : 1).ToList(),  // GitHub 直连优先
+        2 => urls.OrderBy(u => IsProxyLine(u) ? 0 : 1).ToList(),   // 代理优先
+        _ => urls                                                   // 自动：按清单原顺序
+    };
+
+    /// <summary>记录文件名，与发布包根目录的 lpml-package.json 一致。</summary>
+    public const string PackageIdentityName = "lpml-package.json";
+
+    /// <summary>
+    /// 读当前安装的程序目录，确定自己的渲染器/平台/架构/运行时/单文件身份。
+    /// 优先读包内 lpml-package.json；旧包没有则按当前运行环境推断。
+    /// </summary>
+    public static PackageIdentity DetectIdentity(bool runtimeBundled, string? appDirectory = null)
+    {
+        var dir = appDirectory ?? AppContext.BaseDirectory;
+        var identityFile = Path.Combine(dir, PackageIdentityName);
+        if (File.Exists(identityFile))
         {
-            1 => urls.OrderBy(u => IsDirectLine(u) ? 0 : 1).ToList(),  // GitHub 直连优先
-            2 => urls.OrderBy(u => IsProxyLine(u) ? 0 : 1).ToList(),   // 代理优先
-            _ => urls                                                   // 自动：按清单原顺序
+            try
+            {
+                var fromFile = JsonSerializer.Deserialize<PackageIdentity>(File.ReadAllText(identityFile));
+                if (fromFile is not null && !string.IsNullOrWhiteSpace(fromFile.Renderer))
+                    return fromFile;
+            }
+            catch (JsonException) { }
+            catch (IOException) { }
+        }
+
+        // 旧包兜底：渲染器靠程序集文件判断，平台/架构靠运行环境
+        var renderer = File.Exists(Path.Combine(dir, "LPML.Avalonia.dll"))
+                       || File.Exists(Path.Combine(dir, "LPML.Avalonia"))
+            ? "Avalonia" : "WPF";
+        var os = OperatingSystem.IsWindows() ? "win" : "linux";
+        var arch = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture switch
+        {
+            System.Runtime.InteropServices.Architecture.Arm64 => "arm64",
+            System.Runtime.InteropServices.Architecture.Arm => "arm",
+            System.Runtime.InteropServices.Architecture.X86 => "x86",
+            _ => "x64"
+        };
+        return new PackageIdentity
+        {
+            Version = ReleaseInfo.Version, Num = ReleaseInfo.Num,
+            Renderer = renderer, Os = os, Arch = arch, Runtime = runtimeBundled
+        };
+    }
+
+    /// <summary>
+    /// 校正本地记录的更新序号。取「代码内置的发行 num」与「包内 lpml-package.json 的 num」
+    /// 中较大的一个：覆盖安装新版本、或配置文件被旧值带走时，都不会再被同版本更新反复打扰。
+    /// 返回 true 表示有变化，由调用方写盘。
+    /// </summary>
+    public static bool ReconcileLocalNum(LauncherSettings settings, bool runtimeBundled,
+        string? appDirectory = null)
+    {
+        if (settings.Update.CurrentNum < 0) settings.Update.CurrentNum = 0;
+
+        var floor = ReleaseInfo.Num;
+        var identity = DetectIdentity(runtimeBundled, appDirectory);
+        if (identity.Num > floor) floor = identity.Num;
+        if (settings.Update.CurrentNum >= floor) return false;
+
+        Log.Info("Update", $"本地更新序号 {settings.Update.CurrentNum} → {floor}"
+            + $"（版本 {identity.Version}，API 序号需大于 {floor - 1} 才会提示更新）");
+        settings.Update.CurrentNum = floor;
+        return true;
+    }
+
+    /// <summary>
+    /// 从清单里挑与当前安装同维度的包。先全维度精确匹配，再逐级放宽：
+    /// 单文件 → 渲染器 → 运行时，始终保留 os/arch 一致。返回 null 表示清单里没有同类包。
+    /// </summary>
+    public static UpdatePackage? MatchPackage(UpdateManifest manifest, PackageIdentity identity, bool withRuntime)
+    {
+        var pool = manifest.Packages.Where(p => !string.IsNullOrWhiteSpace(p.Sha256)).ToList();
+        if (pool.Count == 0) return null;
+
+        var os = identity.Os;
+        var arch = identity.Arch;
+
+        // 逐级放宽的候选条件，越靠前越精确
+        var tiers = new Func<UpdatePackage, bool>[]
+        {
+            p => p.Renderer == identity.Renderer && p.Os == os && p.Arch == arch
+                 && p.Runtime == withRuntime && p.SingleFile == identity.SingleFile,
+            p => p.Renderer == identity.Renderer && p.Os == os && p.Arch == arch
+                 && p.Runtime == withRuntime,
+            p => p.Os == os && p.Arch == arch && p.Runtime == withRuntime,
+            p => p.Os == os && p.Arch == arch
         };
 
-        return (urls, hash?.Trim() ?? "");
+        foreach (var tier in tiers)
+        {
+            var hit = pool.FirstOrDefault(tier);
+            if (hit is not null) return hit;
+        }
+        return null;
     }
 
     /// <summary>清空旧的暂存目录，建一个新的 cache\update-&lt;num&gt;-&lt;随机&gt;。</summary>

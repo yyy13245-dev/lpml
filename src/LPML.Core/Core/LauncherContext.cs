@@ -9,6 +9,7 @@ using LPML.Core.Java;
 using LPML.Core.Launch;
 using LPML.Core.Mirror;
 using LPML.Core.Modrinth;
+using LPML.Core.Update;
 using LPML.Core.Utils;
 
 namespace LPML.Core;
@@ -83,6 +84,11 @@ public sealed class LauncherContext
 
         Log.Service.MinimumLevel = Settings.Advanced.LogLevel;
         Log.Service.AttachFile(Paths.LauncherLogFile);
+
+        // 更新序号自愈：以代码内置 num 与发布包 lpml-package.json 的 num 为准，
+        // 保证 API 的 num、包的 num、本机记录的 num 三者对齐（见 ReleaseInfo）。
+        if (UpdateService.ReconcileLocalNum(Settings, UpdateRuntimeDetector.HasBundledRuntime()))
+            SettingsService.Save(Paths.SettingsFile);
 
         Http.Configure(Settings.Download);
         Mirrors = new MirrorManager(Settings.Mirror);

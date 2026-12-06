@@ -16,8 +16,8 @@ namespace LPML.Core.Update;
 public static class ReleaseInfo
 {
     /// <summary>当前发行版号，与程序集版本、发布包命名保持一致。</summary>
-    public const string Version = "0.1.03";
+    public const string Version = "v0.1.04";
 
-    /// <summary>当前发行版的更新序号；0.1.02 为 4。</summary>
-    public const int Num = 5;
+    /// <summary>当前发行版的更新序号；0.1.03 为 5。</summary>
+    public const int Num = 6;
 }

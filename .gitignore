@@ -30,3 +30,6 @@ running-game.json
 __pycache__/
 *.py[cod]
 *.zip
+
+# CI 打包输出
+dist/

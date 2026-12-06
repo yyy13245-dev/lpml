@@ -1,0 +1,70 @@
+name: 合并自动发版
+
+# 每次合入 main 就自动出一个版本：版本号 = v语义版本-commit短哈希，
+# 说明 = 最新 commit 的详细说明；附件 = 32 个变体包、哈希清单、README 包
+# 以及网页/更新器数据（签名留在本地，不上传私钥）。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 同一分支的发布排队执行，避免两次合并同时抢同名 tag
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      # Windows runner 的 Python 默认 cp1252，中文输出会直接 UnicodeEncodeError
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: 检出代码（需要完整历史才能读到 commit 说明）
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: 安装 .NET 10
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: 计算版本号
+        id: meta
+        shell: bash
+        run: |
+          VERSION=$(python tools/ci_release.py --print-version)
+          echo "LPML_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "本次版本：$VERSION"
+          # 同一个 commit 被重复推送时，tag 已存在，跳过发布免得报错
+          if git rev-parse -q --verify "refs/tags/$VERSION" > /dev/null; then
+            echo "SKIP=true" >> "$GITHUB_OUTPUT"
+            echo "tag $VERSION 已存在，跳过本次发布"
+          fi
+
+      - name: 打包 32 个变体 + 哈希清单
+        if: steps.meta.outputs.SKIP != 'true'
+        shell: bash
+        env:
+          LPML_VERSION: ${{ env.LPML_VERSION }}
+          LPML_OUT: ${{ github.workspace }}/dist
+        run: python tools/ci_release.py
+
+      - name: 发布到 GitHub Release
+        if: steps.meta.outputs.SKIP != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.LPML_VERSION }}
+          name: LPML ${{ env.LPML_VERSION }}
+          body_path: dist/release_body.md
+          files: |
+            dist/LPML-*
+            dist/web-*
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false

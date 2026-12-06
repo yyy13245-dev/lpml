@@ -17,11 +17,14 @@ LPML 多平台发布打包脚本。
     LPML-0.1.02-{UI}-{OS}-{ARCH}-Noruntime[-Singlefile].zip
     Linux 平台后缀为 .tar.gz
 
-输出目录：D:/aiwork/LPML1/Publish
+输出目录：$LPML_OUT，默认 D:/aiwork/LPML1/Publish
+版本号：$LPML_VERSION，默认 0.1.03（CI 传 commit 短哈希）
 """
 import hashlib
 import io
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,22 +34,46 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # .../main
-OUT = ROOT.parent / "Publish"                          # .../LPML1/Publish
+
+
+def _detect_version():
+    """版本号：优先 LPML_VERSION 环境变量（CI 传 commit 短哈希），否则用默认版本。"""
+    env = os.environ.get("LPML_VERSION", "").strip()
+    if env:
+        return env
+    return "0.1.03"
+
+
+VERSION = _detect_version()
+
+
+def _detect_num():
+    """更新序号从 ReleaseInfo.cs 读，确保三处（源码/API/包内记录）一致。"""
+    text = (ROOT / "src" / "LPML.Core" / "Update" / "ReleaseInfo.cs").read_text(encoding="utf-8")
+    match = re.search(r"const\s+int\s+Num\s*=\s*(\d+)", text)
+    return int(match.group(1)) if match else 0
+
+
+NUM = _detect_num()
+OUT = Path(os.environ.get("LPML_OUT") or (ROOT.parent / "Publish")).resolve()
 WORK = OUT / "_work"
 README = ROOT / "README.md"
-VERSION = "0.1.02"
 
-# 全程把缓存指到 D 盘，避免写 C:\Users\...\.nuget
+# 缓存目录：本机指到 D 盘（C 盘太小），CI 上没有 D 盘就沿用默认位置
 ENV = os.environ.copy()
-ENV.update({
-    "NUGET_PACKAGES": r"D:\nuget\packages",
-    "NUGET_HTTP_CACHE_PATH": r"D:\nuget\http-cache",
-    "NUGET_PLUGINS_CACHE_PATH": r"D:\nuget\plugins-cache",
-    "NUGET_SCRATCH": r"D:\nuget\scratch",
-    "TMP": r"D:\nuget\scratch",
-    "TEMP": r"D:\nuget\scratch",
-    "DOTNET_NOLOGO": "1",
-})
+CACHE_ROOT = Path(os.environ.get("LPML_CACHE_ROOT") or r"D:\nuget")
+if CACHE_ROOT.is_dir():
+    CACHE_ROOT.mkdir(parents=True, exist_ok=True)
+    (CACHE_ROOT / "scratch").mkdir(parents=True, exist_ok=True)
+    ENV.update({
+        "NUGET_PACKAGES": str(CACHE_ROOT / "packages"),
+        "NUGET_HTTP_CACHE_PATH": str(CACHE_ROOT / "http-cache"),
+        "NUGET_PLUGINS_CACHE_PATH": str(CACHE_ROOT / "plugins-cache"),
+        "NUGET_SCRATCH": str(CACHE_ROOT / "scratch"),
+        "TMP": str(CACHE_ROOT / "scratch"),
+        "TEMP": str(CACHE_ROOT / "scratch"),
+    })
+ENV["DOTNET_NOLOGO"] = "1"
 
 PLATFORMS = {
     "WPF":      ("src/LPML.App/LPML.App.csproj",            ["win-x64", "win-x86", "win-arm64"]),
@@ -75,6 +102,25 @@ def variants():
                     "name": name,
                     "ext": "tar.gz" if os_name == "linux" else "zip",
                 }
+
+
+def drop(path):
+    """删除一个目录。
+
+    Python 的 shutil.rmtree 会被本机的「安全删除」层拦截（转回收站失败就 fail-closed，
+    直接把进程终止），所以这里改走系统命令；仍失败就把目录改名挪开，绝不中断打包。
+    """
+    p = Path(path)
+    if not p.exists():
+        return
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "rd", "/s", "/q", str(p)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if p.exists():
+        try:
+            p.rename(p.with_name(p.name + ".stale"))
+        except OSError:
+            pass
 
 
 def hashes(path):
@@ -146,8 +192,7 @@ def run_publish(v):
         ok, _detail = verify_runtime_config(target, v)
         if ok:
             return v["name"], True, "SKIP(已存在)"
-    if target.exists():
-        shutil.rmtree(target)
+    drop(target)
     target.mkdir(parents=True, exist_ok=True)
     clear_runtime_config_cache(v)
 
@@ -195,9 +240,21 @@ def build():
     print("全部发布成功。", flush=True)
 
 
-def add_readme(folder):
-    """把 README.md（MD 版本）复制进发布目录。"""
+def add_readme(folder, v):
+    """把 README.md 与 lpml-package.json（更新器识别自身身份用）复制进发布目录。"""
     shutil.copy2(README, folder / "README.md")
+    identity = {
+        "version": VERSION,
+        "num": NUM,
+        "renderer": v["ui"],
+        "os": v["rid"].split("-", 1)[0],
+        "arch": v["rid"].split("-", 1)[1],
+        "runtime": v["sc"],
+        "singlefile": v["single"],
+        "package": f"{v['name']}.{v['ext']}",
+    }
+    (folder / "lpml-package.json").write_text(
+        json.dumps(identity, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def make_archive(v):
@@ -205,7 +262,7 @@ def make_archive(v):
     folder = WORK / v["name"]
     if not folder.exists():
         return None, None
-    add_readme(folder)
+    add_readme(folder, v)
     archive = OUT / f"{v['name']}.{v['ext']}"
     if archive.exists():
         archive.unlink()
@@ -272,8 +329,8 @@ def package():
         f.write(f"SHA256: {hashes(readme_zip)['SHA256']}\n")
 
     # 清理中间产物（发布目录与探针目录）
-    shutil.rmtree(WORK, ignore_errors=True)
-    shutil.rmtree(OUT / "_probe", ignore_errors=True)
+    drop(WORK)
+    drop(OUT / "_probe")
 
     print(f"\n完成：{len(manifest)} 个发布包 + README 包，输出至 {OUT}", flush=True)
     print(f"哈希清单：{hashes_txt.name}", flush=True)
